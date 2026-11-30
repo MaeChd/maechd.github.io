@@ -17,7 +17,7 @@
 
 <div class="profile-details" markdown="block">
 
-我的导师是 [Huihui Zhou](https://scholar.google.com/citations?user=c2mrU24AAAAJ&hl=en) 研究员。我与 [Ganzhao Yuan](https://scholar.google.com/citations?user=-mDAbWQAAAAJ&hl=en) 教授合作。我的研究主要围绕大模型训练展开，一方面从更新几何、曲率结构与训练动力学等角度理解优化算法的内在机制，另一方面关注 GPU/NPU 集群上的高性能训练，通过底层算子、计算图与分布式执行优化提升训练效率。
+我的导师是 [Huihui Zhou](https://scholar.google.com/citations?user=c2mrU24AAAAJ&hl=en) 研究员。我与 [Ganzhao Yuan](https://scholar.google.com/citations?user=-mDAbWQAAAAJ&hl=en) 副教授合作。我的研究主要围绕大模型训练展开，一方面从更新几何、曲率结构与训练动力学等角度理解优化算法的内在机制，另一方面关注 GPU/NPU 集群上的高性能训练，通过底层算子、计算图与分布式执行优化提升训练效率。
 
 <span class="research-label">研究方向</span> 大模型训练动力学 · 算子优化 · 分布式训练系统
 

@@ -17,7 +17,7 @@
 
 <div class="profile-details" markdown="block">
 
-My advisor is [Huihui Zhou](https://scholar.google.com/citations?user=c2mrU24AAAAJ&hl=en). I collaborate with [Ganzhao Yuan](https://scholar.google.com/citations?user=-mDAbWQAAAAJ&hl=en). My research focuses on training large models. I study optimization mechanisms through update geometry, curvature structure, and training dynamics. I also optimize compute kernels, computation graphs, and distributed execution to accelerate large-model training on GPU and NPU clusters.
+My advisor is Professor [Huihui Zhou](https://scholar.google.com/citations?user=c2mrU24AAAAJ&hl=en). I collaborate with Associate Professor [Ganzhao Yuan](https://scholar.google.com/citations?user=-mDAbWQAAAAJ&hl=en). My research focuses on training large models. I study optimization mechanisms through update geometry, curvature structure, and training dynamics. I also optimize compute kernels, computation graphs, and distributed execution to accelerate large-model training on GPU and NPU clusters.
 
 <span class="research-label">Research</span> Large-model training dynamics · Kernel optimization · Distributed training systems
 
