@@ -1,34 +1,59 @@
+<div class="profile" markdown="block">
+
+<figure class="profile-photo" markdown="block">
+
+![Da Chang](../img/me_v2.jpg)
+
+<figcaption><em>Happy times in Nyingchi, Tibet, 2024</em></figcaption>
+</figure>
+
+<div class="profile-heading" markdown="block">
+
 # Da Chang
 
-**Pengcheng Laboratory**, Shenzhen, China. *2025.7-Present*
+**Third-year PhD candidate, Shenzhen Institute of Advanced Technology, Chinese Academy of Sciences**
 
-**Shenzhen Institute of Advanced Technology**, Chinese Academy of Sciences, Shenzhen, China. *2024.9-Present*
+</div>
 
-Ph.D. in  Pattern Recognition and Intelligent Systems
+<div class="profile-details" markdown="block">
 
-**Central South University**, School of Automation, China. *2020.9-2024.6*
+My advisor is [Huihui Zhou](https://scholar.google.com/citations?user=c2mrU24AAAAJ&hl=en). I collaborate with [Ganzhao Yuan](https://scholar.google.com/citations?user=-mDAbWQAAAAJ&hl=en). My research focuses on training large models. I study optimization mechanisms through update geometry, curvature structure, and training dynamics. I also optimize compute kernels, computation graphs, and distributed execution to accelerate large-model training on GPU and NPU clusters.
 
-B.Eng. in Intelligent Science and Technology
+<span class="research-label">Research</span> Large-model training dynamics · Kernel optimization · Distributed training systems
 
-**DL Research — Optimization • Pre Training Infra • PEFT**
+<p class="profile-links" markdown="span">
+[CV](../pdf/da_chang_cv.pdf)
+[GitHub](https://github.com/MaeChd)
+[Google Scholar](https://scholar.google.com/citations?user=glTBszIAAAAJ&hl=en)
+[changda24@mails.ucas.ac.cn](mailto:changda24@mails.ucas.ac.cn)
+</p>
 
-![Da Chang](../img/me_v2.jpg){ .avatar-left }
+</div>
+</div>
 
-I graduated from the Department of Intelligent Science and Technology in 2024, <a href="https://soa.csu.edu.cn/">School of Automation</a>, <a href="https://www.csu.edu.cn/">Central South University</a>. 
-Currently, I am a jointly educated Ph.D candidate in a collaborative program between the Shenzhen Institute of Advanced Technology, Chinese Academy of Sciences (<a href="https://www.siat.ac.cn/">SIAT</a>) and Pengcheng Laboratory (<a href="https://www.pcl.ac.cn/">PCL</a>).  
+## Education
 
-I am fortunate to be guided by Associate Professor <a href="https://yuangzh.github.io/">Ganzhao Yuan</a> and to maintain close contact with Researcher <a href="https://scholar.google.com.hk/citations?user=RiDZ5XYAAAAJ&hl=en">Yongxiang Liu</a> and Researcher <a href="https://scholar.google.com.hk/citations?user=c2mrU24AAAAJ&hl=en">Huihui Zhou</a> at Pengcheng Laboratory.
-
-My research area is Pattern Recognition and Intelligent Systems, with a primary focus on optimization and training systems for large language models. My work centers on pretraining infrastructure, distributed training, and optimizer–system co-design. I study the mechanisms of optimizers such as **Muon** and **AdamW**, as well as their efficient and stable implementation on Megatron, MindSpeed, and large-scale *NPU* clusters, covering parallelism strategies, MoE training, mixed precision, memory-efficient optimizer states, training efficiency, and numerical stability. More recently, I have extended my research to *mid-training* and *post-training*, with an emphasis on algorithm–system co-design across the full LLM training pipeline.
-
-- 📄 **[CV (PDF)](../pdf/da_chang_cv.pdf)**
-- 🧪 **[GitHub](https://github.com/MaeChd)**
-- 🎓 **[Google Scholar](https://scholar.google.com/citations?user=glTBszIAAAAJ&hl=en)**
-- ✉️ **changda24@mails.ucas.ac.cn**
+<dl class="education-list">
+  <div>
+    <dt>
+      <span><strong><a href="https://www.siat.ac.cn/">Shenzhen Institute of Advanced Technology</a></strong>, Chinese Academy of Sciences</span>
+      <span class="education-date">2024.9 – Present</span>
+    </dt>
+    <dd>PhD candidate in Pattern Recognition and Intelligent Systems · Joint training with <a href="https://www.pcl.ac.cn/">Pengcheng Laboratory</a> since 2025.7</dd>
+  </div>
+  <div>
+    <dt>
+      <span><strong>Central South University</strong>, School of Automation</span>
+      <span class="education-date">2020.9 – 2024.6</span>
+    </dt>
+    <dd>B.Eng. in Intelligent Science and Technology</dd>
+  </div>
+</dl>
 
 ---
 
 ## News {#news}
+- **2026-08** — Training & Inference Intern at ZYT (formerly DJI Automotive), Shenzhen (Aug 2026–Feb 2027).
 - **2026-07** — Preprint *Muse: Representation Geometry of Muon Beyond Normalized Momentum* posted.
 - **2026-03** — Preprint *MuonEq: Balancing Before Orthogonalization with Lightweight Equilibration* posted.  
 - **2026-01** — *KG-SAM: Injecting Anatomical Knowledge into Segment Anything Models via Conditional Random Fields* accepted —— Accepted at **ICASSP 2026 Oral**. 
@@ -43,32 +68,30 @@ My research area is Pattern Recognition and Intelligent Systems, with a primary 
 ---
 
 ## Projects
+
 <div class="pub-list">
+
 <div class="pub-item">
-  <strong>Distributed Muon-based MoE Training on 64 NPUs</strong>
+  <strong>Distributed Muon-based Training on a SuperPod(128 NPUs)</strong>
   <div class="authors">
     <span class="author-me">Da Chang</span>
   </div>
   <div>
-    <span class="meta">Project · Systems for LLM Training</span>
-  </div>
-  <span class="meta">
-    <span class="text-blue"><i>Megatron & MindSpeed</i></span> ·
-    <span class="text-yellow"><i>MoE / Distributed Training</i></span>
-  </span>
-  <div>
-    Built Muon and Distributed Muon (ZeRO-style) on top of a Megatron- and MindSpeed-based 64-NPU MoE training framework, with support for TP, CP, EP, and PP parallelism. Muon consistently outperformed AdamW during training, while Distributed Muon reduced memory usage at the cost of additional communication overhead. I also identified a loss-spike issue caused by the interaction between MoE experts and Muon redundancy. The project improved training throughput, stability, and resource utilization, and enabled training at larger model scales.
-  </div>
-  <div class="chips">
-    <span class="chip">MoE</span><span class="chip">Muon</span><span class="chip">ZeRO</span><span class="chip">Megatron</span><span class="chip">MindSpeed</span><span class="chip">64 NPUs</span>
+    Integrated Muon with MoE expert parallelism in Megatron and MindSpeed.
+    <strong>(i) Optimized expert updates and orthogonalization kernels</strong> by reassembling tensor-parallel shards for each expert, scaling learning rates according to each expert's matrix dimensions, and batching Newton–Schulz orthogonalization.
+    FuseMuon uses Triton to fuse matrix multiplication, scaling, and residual addition. It supports triangular tiling with mirrored write-back for Gram matrices and alternates between two reusable buffers across iterations.
+    <strong>(ii) Reworked Muon ZeRO sharding and communication</strong> by assigning whole parameters to ranks within each data-parallel group. ReduceScatter aggregates gradients at the owning ranks for orthogonalization, and AllGather synchronizes the updated parameters.
+    A 12-billion-token pretraining benchmark on 32 NPUs validated Muon ZeRO. Compared with element-wise sharding, inner optimizer step time fell from 194.93 ms to 10.19 ms, and end-to-end training step time fell by about 6.4%.
   </div>
 </div>
+
 </div>
 
 ## Selected Publications
 
-<div class="pub-list">
+### Recent Research {#recent-research}
 
+<div class="pub-list">
 
 <div class="pub-item">
   <strong>Muse: Representation Geometry of Muon Beyond Normalized Momentum</strong>
@@ -76,17 +99,9 @@ My research area is Pattern Recognition and Intelligent Systems, with a primary 
     <span class="author-me">Da Chang*</span>, Qiankun Shi*, Lvgang Zhang*, Di He, Yaoshuai Ma, Ganzhao Yuan, Yongxiang Liu
   </div>
   <span class="meta">
-    Preprint 2026.7 ·
-    <a href="https://arxiv.org/pdf/2607.14536" target="_blank" rel="noopener">PDF</a> ·
+    Under review · arXiv 2026.7 ·
+    <a href="https://arxiv.org/pdf/2607.14536" target="_blank" rel="noopener">PDF</a>
   </span>
-  <div class="summary">
-    Provides the first representation-geometric understanding of why Muon goes beyond normalized momentum, introducing the nuclear-support principle to explain how matrix representations fundamentally reshape optimization dynamics.
-  </div>
-  <div class="chips">
-    <span class="chip">Muon</span>
-    <span class="chip">Representation Geometry</span>
-    <span class="chip">Optimization Theory</span>
-  </div>
 </div>
 
 <div class="pub-item">
@@ -95,19 +110,32 @@ My research area is Pattern Recognition and Intelligent Systems, with a primary 
     <span class="author-me">Da Chang</span>, Qiankun Shi, Lvgang Zhang, Yu Li, Ruijie Zhang, Yao Lu, Yongxiang Liu, Ganzhao Yuan
   </div>
   <span class="meta">
-    Preprint 2026.3 ·
+    Under review · arXiv 2026.3 ·
     <a href="https://arxiv.org/pdf/2603.28254" target="_blank" rel="noopener">PDF</a> ·
     <a href="https://github.com/MaeChd/muon-eq" target="_blank" rel="noopener">Code</a>
   </span>
   <div class="summary">
-    MuonEq is a lightweight pre-orthogonalization equilibration method for Muon that rebalances the momentum matrix with row/column norm statistics before Newton–Schulz.
-  </div>
-  <div class="chips">
-    <span class="chip">Muon</span>
-    <span class="chip">Row/Col Equilibration</span>
-    <span class="chip">Stochastic Optimization</span>
+    (This work introduced <span class="text-red">MuonEq-R for row equilibration before orthogonalization</span>, a method OpenAI founding member and Anthropic pretraining researcher Andrej Karpathy adopted in <a href="https://github.com/karpathy/nanochat/commit/4e014d31b1d57a6c7f38c5db578a2292bc7c3429" target="_blank" rel="noopener">nanochat</a>.)
   </div>
 </div>
+
+<div class="pub-item">
+  <strong>On the Convergence of Muon and Beyond</strong>
+  <div class="authors">
+    <span class="author-me">Da Chang</span>, Yongxiang Liu, Ganzhao Yuan
+  </div>
+  <span class="meta">
+    Under review · arXiv 2025.9 ·
+    <a href="https://arxiv.org/pdf/2509.15816" target="_blank" rel="noopener">PDF</a> ·
+    <a href="https://github.com/MaeChd/MUON-MVR" target="_blank" rel="noopener">Code</a>
+  </span>
+</div>
+
+</div>
+
+### Published Papers {#published-papers}
+
+<div class="pub-list">
 
 <div class="pub-item">
   <strong>KG-SAM: Injecting Anatomical Knowledge into Segment Anything Models via Conditional Random Fields</strong>
@@ -119,35 +147,6 @@ My research area is Pattern Recognition and Intelligent Systems, with a primary 
     <span class="text-yellow"><i>CCF B</i></span> ·
     <a href="https://arxiv.org/abs/2509.21750" target="_blank" rel="noopener">PDF</a>
   </span>
-  <div class="summary">
-    A knowledge-guided framework for medical image segmentation that integrates a medical knowledge graph for anatomical priors, an energy-based CRF for boundary refinement, and an uncertainty-aware fusion module, achieving 82.69% Dice on multi-site prostate segmentation.
-  </div>
-  <div class="chips">
-    <span class="chip">SAM</span>
-    <span class="chip">Medical Segmentation</span>
-    <span class="chip">Knowledge Graph</span>
-    <span class="chip">CRF</span>
-  </div>
-</div>
-
-<div class="pub-item">
-  <strong>On the Convergence of Muon and Beyond</strong>
-  <div class="authors">
-    <span class="author-me">Da Chang</span>, Yongxiang Liu, Ganzhao Yuan
-  </div>
-  <span class="meta">
-    Preprint 2025.9 ·
-    <a href="https://arxiv.org/pdf/2509.15816" target="_blank" rel="noopener">PDF</a> ·
-    <a href="https://github.com/MaeChd/MUON-MVR" target="_blank" rel="noopener">Code</a>
-  </span>
-  <div class="summary">
-    Analyzes Muon-type optimizers' convergence and extends the framework; the optimal complexity properties brought about by variance reduction are also discussed.
-  </div>
-  <div class="chips">
-    <span class="chip">Muon</span>
-    <span class="chip">Convergence</span>
-    <span class="chip">Stochastic Optimization</span>
-  </div>
 </div>
 
 <div class="pub-item">
@@ -161,13 +160,6 @@ My research area is Pattern Recognition and Intelligent Systems, with a primary 
     <a href="https://arxiv.org/pdf/2511.00051" target="_blank" rel="noopener">PDF</a> ·
     <a href="https://github.com/MaeChd/SORA" target="_blank" rel="noopener">Code</a>
   </span>
-  <div class="summary">
-    Analyze the properties of DoRA and LoRA, and unify the “calibration + rotation” weight conditioning strategy to enhance the performance and training-inference efficiency of PEFT.
-  </div>
-  <div class="chips">
-    <span class="chip">LLMs PEFT</span>
-    <span class="chip">Weight Conditioning</span>
-  </div>
 </div>
 
 <div class="pub-item">
@@ -182,14 +174,6 @@ My research area is Pattern Recognition and Intelligent Systems, with a primary 
     <a href="https://openreview.net/pdf?id=TDFSKAspoQ" target="_blank" rel="noopener">PDF</a> ·
     <a href="https://github.com/MaeChd/MGUP" target="_blank" rel="noopener">Code</a>
   </span>
-  <div class="summary">
-    Provide ergodic convergence guarantees for stochastic nonconvex optimization and accelerate training via a momentum-gradient alignment strategy.
-  </div>
-  <div class="chips">
-    <span class="chip">Stochastic Optimization</span>
-    <span class="chip">Momentum</span>
-    <span class="chip">Alignment</span>
-  </div>
 </div>
 
 <div class="pub-item">
@@ -205,22 +189,19 @@ My research area is Pattern Recognition and Intelligent Systems, with a primary 
     <a href="https://arxiv.org/pdf/2404.12734" target="_blank" rel="noopener">PDF</a> ·
     <a href="https://github.com/MaeChd/DLoRA-TrOCR" target="_blank" rel="noopener">Code</a>
   </span>
-  <div class="summary">
-    TrOCR-based OCR with efficient PEFT for mixed text; practical pipeline and evaluation.
-  </div>
-  <div class="chips">
-    <span class="chip">OCR</span>
-    <span class="chip">TrOCR</span>
-    <span class="chip">PEFT</span>
-  </div>
 </div>
+
 </div>
+
+For the full list of publications, please see my [Google Scholar](https://scholar.google.com/citations?user=glTBszIAAAAJ&hl=en).
 
 ---
 ## Academic Service
 
- Reviewer for *TPAMI'25*, *ICML'26*, *NeurIPS'26*.
+The peer review mechanism is breaking down, but conscientious peer review endures.
 
+- **Conference Reviewer:** ICML ’27, ICLR ’27, AAAI ’27, NeurIPS ’26, ICML ’26
+- **Journal Reviewer:** TPAMI (2025, 2026)
 
 ---
 
@@ -234,12 +215,11 @@ My research area is Pattern Recognition and Intelligent Systems, with a primary 
 
 ---
 
-## Skills
+## Fun Facts
 
-- **Languages:** Python, C/C++, MATLAB, LaTeX
-- **Frameworks:** PyTorch, scikit-learn, Megatron, MindSpeed
-- **Distributed LLM Training:** TP, PP, EP, CP; MoE training; NPU-based large-scale training
-- **AI-assisted Development:** Claude Code, Codex
+- I’m a fan of Liu Cixin’s *Three-Body* trilogy. One line has stayed with me. In my own words, losing our humanity means losing a great deal, but losing our animal instincts means losing everything. ![](../img/three-suns.svg){ .interest-icon }
+- I like listening to Xu Song’s music. ![](../img/music-notes.svg){ .interest-icon }
+- I love being outdoors, especially in the mountains or on grasslands that stretch to the horizon. ![](../img/mountain-meadow.svg){ .interest-icon }
 
 ---
 
