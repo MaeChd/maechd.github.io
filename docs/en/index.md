@@ -53,6 +53,7 @@ My advisor is Professor [Huihui Zhou](https://scholar.google.com/citations?user=
 ---
 
 ## News {#news}
+- **2026-12** — *Looping Beyond Twice: A Scalable Recipe for Looped Mixture-of-Experts* accepted at **ICLR 2027**.
 - **2026-08** — Training & Inference Intern at ZYT (formerly DJI Automotive), Shenzhen (Aug 2026–Feb 2027).
 - **2026-07** — Preprint *Muse: Representation Geometry of Muon Beyond Normalized Momentum* posted.
 - **2026-03** — Preprint *MuonEq: Balancing Before Orthogonalization with Lightweight Equilibration* posted.  
@@ -136,6 +137,18 @@ My advisor is Professor [Huihui Zhou](https://scholar.google.com/citations?user=
 ### Published Papers {#published-papers}
 
 <div class="pub-list">
+
+<div class="pub-item">
+  <strong>Looping Beyond Twice: A Scalable Recipe for Looped Mixture-of-Experts</strong>
+  <div class="authors">
+    Di He, Pengxiang Li, <span class="author-me">Da Chang</span>, Qingyan Meng, Lu Yin, Shiwei Liu
+  </div>
+  <span class="meta">
+    <span class="text-blue"><i>ICLR 2027</i></span> ·
+    <a href="https://arxiv.org/pdf/2610.01153" target="_blank" rel="noopener">PDF</a> ·
+    <a href="https://github.com/hed-ucas/LOOM" target="_blank" rel="noopener">Code</a>
+  </span>
+</div>
 
 <div class="pub-item">
   <strong>KG-SAM: Injecting Anatomical Knowledge into Segment Anything Models via Conditional Random Fields</strong>
