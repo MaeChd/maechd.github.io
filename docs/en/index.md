@@ -55,7 +55,7 @@ My advisor is Professor [Huihui Zhou](https://scholar.google.com/citations?user=
 ## News {#news}
 - **2026-12** — *Looping Beyond Twice: A Scalable Recipe for Looped Mixture-of-Experts* accepted at **ICLR 2027**.
 - **2026-08** — Training & Inference Intern at ZYT (formerly DJI Automotive), Shenzhen (Aug 2026–Feb 2027).
-- **2026-07** — Preprint *Muse: Representation Geometry of Muon Beyond Normalized Momentum* posted.
+- **2026-07** — Research report *Muse: Representation Geometry of Muon Beyond Normalized Momentum* posted.
 - **2026-03** — Preprint *MuonEq: Balancing Before Orthogonalization with Lightweight Equilibration* posted.  
 - **2026-01** — *KG-SAM: Injecting Anatomical Knowledge into Segment Anything Models via Conditional Random Fields* accepted —— Accepted at **ICASSP 2026 Oral**. 
 - **2025-11** — *Calibrating and Rotating: A Unified Framework for Weight Conditioning in PEFT* accepted —— Accepted at **AAAI 2026**. 
@@ -93,17 +93,6 @@ My advisor is Professor [Huihui Zhou](https://scholar.google.com/citations?user=
 ### Recent Research {#recent-research}
 
 <div class="pub-list">
-
-<div class="pub-item">
-  <strong>Muse: Representation Geometry of Muon Beyond Normalized Momentum</strong>
-  <div class="authors">
-    <span class="author-me">Da Chang*</span>, Qiankun Shi*, Lvgang Zhang*, Di He, Yaoshuai Ma, Ganzhao Yuan, Yongxiang Liu
-  </div>
-  <span class="meta">
-    Under review · arXiv 2026.7 ·
-    <a href="https://arxiv.org/pdf/2607.14536" target="_blank" rel="noopener">PDF</a>
-  </span>
-</div>
 
 <div class="pub-item">
   <strong>MuonEq: Balancing Before Orthogonalization with Lightweight Equilibration</strong>
@@ -207,6 +196,21 @@ My advisor is Professor [Huihui Zhou](https://scholar.google.com/citations?user=
 </div>
 
 For the full list of publications, please see my [Google Scholar](https://scholar.google.com/citations?user=glTBszIAAAAJ&hl=en).
+
+## Research Reports
+
+<div class="pub-list">
+<div class="pub-item">
+  <strong>Muse: Representation Geometry of Muon Beyond Normalized Momentum</strong>
+  <div class="authors">
+    <span class="author-me">Da Chang*</span>, Qiankun Shi*, Lvgang Zhang*, Di He, Yaoshuai Ma, Ganzhao Yuan, Yongxiang Liu
+  </div>
+  <span class="meta">
+    Research report · arXiv 2026.7 ·
+    <a href="https://arxiv.org/pdf/2607.14536" target="_blank" rel="noopener">PDF</a>
+  </span>
+</div>
+</div>
 
 ---
 ## Academic Service

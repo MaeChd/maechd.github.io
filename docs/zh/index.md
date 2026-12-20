@@ -55,7 +55,7 @@
 ## 动态 / News {#news}
 - **2026-12** — *Looping Beyond Twice: A Scalable Recipe for Looped Mixture-of-Experts* 入选 **ICLR 2027**。
 - **2026-08** — 卓驭（原大疆车载）训练与推理实习生，深圳（2026 年 8 月至 2027 年 2 月）。
-- **2026-07** — 预印本 *Muse: Representation Geometry of Muon Beyond Normalized Momentum* 发布。
+- **2026-07** — 研究报告 *Muse: Representation Geometry of Muon Beyond Normalized Momentum* 发布。
 - **2026-03** — 预印本 *MuonEq: Balancing Before Orthogonalization with Lightweight Equilibration* 发布。
 - **2026-01** — *KG-SAM: Injecting Anatomical Knowledge into Segment Anything Models via Conditional Random Fields* 入选 **ICASSP 2026 Oral**。
 - **2025-11** — *Calibrating and Rotating: A Unified Framework for Weight Conditioning in PEFT* 入选 **AAAI 2026**。 
@@ -93,17 +93,6 @@
 ### 近期研究 {#recent-research}
 
 <div class="pub-list">
-
-<div class="pub-item">
-  <strong>Muse: Representation Geometry of Muon Beyond Normalized Momentum</strong>
-  <div class="authors">
-    <span class="author-me">Da Chang*</span>, Qiankun Shi*, Lvgang Zhang*, Di He, Yaoshuai Ma, Ganzhao Yuan, Yongxiang Liu
-  </div>
-  <span class="meta">
-    Under review · arXiv 2026.7 ·
-    <a href="https://arxiv.org/pdf/2607.14536" target="_blank" rel="noopener">PDF</a>
-  </span>
-</div>
 
 <div class="pub-item">
   <strong>MuonEq: Balancing Before Orthogonalization with Lightweight Equilibration</strong>
@@ -204,6 +193,22 @@
   </span>
 </div>
 
+</div>
+
+---
+## 研究报告
+
+<div class="pub-list">
+<div class="pub-item">
+  <strong>Muse: Representation Geometry of Muon Beyond Normalized Momentum</strong>
+  <div class="authors">
+    <span class="author-me">Da Chang*</span>, Qiankun Shi*, Lvgang Zhang*, Di He, Yaoshuai Ma, Ganzhao Yuan, Yongxiang Liu
+  </div>
+  <span class="meta">
+    研究报告 · arXiv 2026.7 ·
+    <a href="https://arxiv.org/pdf/2607.14536" target="_blank" rel="noopener">PDF</a>
+  </span>
+</div>
 </div>
 
 ---
