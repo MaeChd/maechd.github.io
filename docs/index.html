@@ -545,20 +545,59 @@
   /* Responsive */
   @media (max-width: 920px) {
     .page {
-      grid-template-columns: 1fr;
-      gap: 20px;
-      padding: 20px 20px 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 0;
+      padding: 18px 20px 28px;
     }
-    .rail {
-      position: static;
-      padding-right: 0;
-      padding-bottom: 18px;
-      border-right: none;
+    .rail, .main {
+      display: contents;
+    }
+    .top-utility { order: 1; margin-bottom: 16px; }
+    .rail > header {
+      order: 2;
+      padding-bottom: 14px;
+      margin-bottom: 14px;
       border-bottom: 1px solid var(--rule);
     }
+    .bio-block { order: 3; margin-bottom: 20px; }
+    #education { order: 4; }
+    #news { order: 5; }
+    #publications { order: 6; }
+    #projects { order: 7; }
+    #service { order: 8; }
+    #honors { order: 9; }
+    #fun-facts { order: 10; }
+    .footer { order: 11; margin-top: 6px; }
+
+    .rail-sec {
+      border-top: none;
+      padding-top: 0;
+      margin-bottom: 18px;
+    }
+    .rail-sec h2 {
+      font-family: var(--serif);
+      font-size: 16.5px;
+      font-weight: 600;
+      letter-spacing: 0.005em;
+      text-transform: none;
+      color: var(--ink);
+      border-bottom: 1.5px solid var(--teal);
+      padding-bottom: 4px;
+      margin-bottom: 8px;
+    }
+    .edu-item, .rail-list, .honors-list, .fun-list {
+      font-size: 12.8px;
+      line-height: 1.5;
+    }
+    .service-quote { font-size: 13.2px; }
   }
   @media (max-width: 560px) {
+    .top-utility { gap: 8px; }
+    .jump-links { gap: 8px; font-size: 11.2px; }
+    .sec-head { flex-wrap: wrap; gap: 2px 10px; }
     .pub-row { grid-template-columns: 1fr; gap: 3px; padding: 8px 0; }
+    .pub-venue br { display: none; }
     .pub-distinction { margin-left: 6px; margin-top: 0; }
     .news-list li { grid-template-columns: 56px minmax(0, 1fr); gap: 8px; }
   }
