@@ -374,7 +374,21 @@
     font-size: 16px;
     font-weight: 600;
     color: var(--ink);
-    margin: 0 0 6px;
+    margin: 0 0 3px;
+  }
+  .project-meta {
+    font-size: 14px;
+    color: var(--muted);
+    margin: 0 0 9px;
+  }
+  .project-meta b { color: var(--ink); }
+  .project-meta a {
+    font-weight: 500;
+    margin-left: 7px;
+  }
+  .project-meta code {
+    font-family: var(--mono);
+    font-size: 12.5px;
   }
   .project-lead {
     margin: 0 0 8px;
@@ -726,6 +740,10 @@
     </div>
 
     <div class="project-title">Distributed Muon-based Training on a SuperPod (128 NPUs)</div>
+    <div class="project-meta">
+      <b>Da Chang</b> · <span data-en="Pengcheng Laboratory" data-zh="鹏城实验室">Pengcheng Laboratory</span>
+      <a href="https://github.com/rd-rdm/TABS/tree/main/megatron_update" target="_blank" rel="noopener">Code (<code>TABS/megatron_update</code>)</a>
+    </div>
     <p class="project-lead" data-en="Integrated Muon with MoE expert parallelism in Megatron and MindSpeed:" data-zh="基于 Megatron 和 MindSpeed 将 Muon 接入 MoE 专家并行：">Integrated Muon with MoE expert parallelism in Megatron and MindSpeed:</p>
     <ul class="project-bullets">
       <li data-en="<strong>Expert updates &amp; FuseMuon kernel:</strong> Reassembled tensor-parallel shards per expert, scaled learning rates by each expert’s matrix dimensions, and batched Newton–Schulz orthogonalization. Triton FuseMuon fuses matrix multiplication, scaling, and residual addition with triangular Gram tiling, mirrored write-back, and two alternating reusable buffers." data-zh="<strong>专家更新与正交化内核：</strong>按专家重组张量并行分片，以单个专家的矩阵尺寸缩放学习率，并批量执行 Newton–Schulz 正交化。FuseMuon 用 Triton 融合矩阵乘、缩放和残差加法，支持 Gram 矩阵三角分块与镜像写回，交替复用两块迭代缓冲区。"><strong>Expert updates &amp; FuseMuon kernel:</strong> Reassembled tensor-parallel shards per expert, scaled learning rates by each expert’s matrix dimensions, and batched Newton–Schulz orthogonalization. Triton FuseMuon fuses matrix multiplication, scaling, and residual addition with triangular Gram tiling, mirrored write-back, and two alternating reusable buffers.</li>
