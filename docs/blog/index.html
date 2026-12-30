@@ -28,11 +28,12 @@
 
       <div class="sidebar-section desktop-only">
         <h2 class="sidebar-title" data-en="Categories" data-zh="分类">Categories</h2>
-        <div class="sidebar-nav">
-          <a href="#optimization"><span data-en="Optimization &amp; Dynamics" data-zh="优化与训练动力学">Optimization &amp; Dynamics</span><span class="sidebar-count">6</span></a>
-          <a href="#systems"><span data-en="Systems &amp; Kernels" data-zh="系统与算子">Systems &amp; Kernels</span><span class="sidebar-count">5</span></a>
-          <a href="#architecture"><span data-en="Architecture &amp; Inference" data-zh="架构与推理">Architecture &amp; Inference</span><span class="sidebar-count">2</span></a>
-          <a href="#essays"><span data-en="Essays &amp; Reading Notes" data-zh="随笔与摘录">Essays &amp; Reading Notes</span><span class="sidebar-count">1</span></a>
+        <div class="sidebar-nav" role="group" aria-label="Filter by category">
+          <button type="button" class="cat-filter-btn active" data-cat-filter="all" aria-pressed="true"><span data-en="All" data-zh="全部">All</span><span class="sidebar-count">14</span></button>
+          <button type="button" class="cat-filter-btn" data-cat-filter="optimization" aria-pressed="false"><span data-en="Optimization &amp; Dynamics" data-zh="优化与训练动力学">Optimization &amp; Dynamics</span><span class="sidebar-count">6</span></button>
+          <button type="button" class="cat-filter-btn" data-cat-filter="systems" aria-pressed="false"><span data-en="Systems &amp; Kernels" data-zh="系统与算子">Systems &amp; Kernels</span><span class="sidebar-count">5</span></button>
+          <button type="button" class="cat-filter-btn" data-cat-filter="architecture" aria-pressed="false"><span data-en="Architecture &amp; Inference" data-zh="架构与推理">Architecture &amp; Inference</span><span class="sidebar-count">2</span></button>
+          <button type="button" class="cat-filter-btn" data-cat-filter="essays" aria-pressed="false"><span data-en="Essays &amp; Reading Notes" data-zh="随笔与摘录">Essays &amp; Reading Notes</span><span class="sidebar-count">1</span></button>
         </div>
       </div>
     </div>
@@ -62,11 +63,34 @@
       <p class="blog-intro" data-en="Research notes on optimization geometry, training dynamics, and high-performance systems." data-zh="关于优化几何、训练动力学与高性能系统的研究笔记。">Research notes on optimization geometry, training dynamics, and high-performance systems.</p>
     </header>
 
-    <h2 class="posts-heading" data-en="Posts" data-zh="全部文章">Posts</h2>
+    <div class="posts-toolbar">
+      <h2 class="posts-heading" data-en="Posts" data-zh="全部文章">Posts</h2>
+      <div class="posts-controls">
+        <button type="button" class="collapse-all-btn" id="collapseAllBtn" data-state="expanded" data-en="Collapse all" data-zh="全部收起">Collapse all</button>
+        <div class="density-switch" id="densitySwitch" role="group" aria-label="List density">
+          <button type="button" data-set-density="compact" aria-pressed="true" data-en="Compact" data-zh="紧凑">Compact</button>
+          <button type="button" data-set-density="detailed" aria-pressed="false" data-en="Summaries" data-zh="摘要">Summaries</button>
+        </div>
+      </div>
+    </div>
 
-      <section class="category-block" id="optimization">
-        <h3 class="category-heading" data-en="Optimization &amp; Dynamics" data-zh="优化与训练动力学">Optimization &amp; Dynamics</h3>
-        <ul class="post-list">
+    <div class="mobile-cat-bar" role="group" aria-label="Filter by category">
+        <button type="button" class="cat-pill active" data-cat-filter="all" aria-pressed="true"><span data-en="All" data-zh="全部">All</span><span class="pill-count">14</span></button>
+        <button type="button" class="cat-pill" data-cat-filter="optimization" aria-pressed="false"><span data-en="Optimization &amp; Dynamics" data-zh="优化与训练动力学">Optimization &amp; Dynamics</span><span class="pill-count">6</span></button>
+        <button type="button" class="cat-pill" data-cat-filter="systems" aria-pressed="false"><span data-en="Systems &amp; Kernels" data-zh="系统与算子">Systems &amp; Kernels</span><span class="pill-count">5</span></button>
+        <button type="button" class="cat-pill" data-cat-filter="architecture" aria-pressed="false"><span data-en="Architecture &amp; Inference" data-zh="架构与推理">Architecture &amp; Inference</span><span class="pill-count">2</span></button>
+        <button type="button" class="cat-pill" data-cat-filter="essays" aria-pressed="false"><span data-en="Essays &amp; Reading Notes" data-zh="随笔与摘录">Essays &amp; Reading Notes</span><span class="pill-count">1</span></button>
+    </div>
+
+    <div class="posts-shell" id="postsShell" data-density="compact" data-active-cat="all">
+      <section class="category-block" id="optimization" data-category="optimization" data-collapsed="false">
+        <button type="button" class="category-toggle" aria-expanded="true" aria-controls="list-optimization">
+          <span class="category-chevron" aria-hidden="true"></span>
+          <span class="category-heading" data-en="Optimization &amp; Dynamics" data-zh="优化与训练动力学">Optimization &amp; Dynamics</span>
+          <span class="category-count">(6)</span>
+        </button>
+        <div class="category-body" id="list-optimization">
+          <ul class="post-list">
           <li class="post-row">
             <time datetime="2026-09-15">2026-09-15</time>
             <div class="post-row-body">
@@ -117,7 +141,7 @@
               <p class="post-row-summary" data-en="Tracing how the practical gradient-difference correction in MARS-Approx aligns with Nesterov acceleration in deterministic and stochastic settings (AGD and NAG I–III), along with convergence rates and empirical behavior." data-zh="从 MARS-Approx 的梯度差分修正项出发，梳理其在确定性与随机情形下同 Nesterov 加速（AGD / NAG I–III）之间的等价关系，以及收敛率与实践现象。">Tracing how the practical gradient-difference correction in MARS-Approx aligns with Nesterov acceleration in deterministic and stochastic settings (AGD and NAG I–III), along with convergence rates and empirical behavior.</p>
             </div>
           </li>
-          <li class="post-row">
+          <li class="post-row post-extra" hidden>
             <time datetime="2025-12-16">2025-12-16</time>
             <div class="post-row-body">
               <div class="post-row-head">
@@ -127,11 +151,18 @@
               <p class="post-row-summary" data-en="Starting from the theoretical upper bound on Adam&#x27;s update magnitude, modeling a three-phase mechanism showing how timescale mismatch between first and second moments triggers an order-of-magnitude step-size jump and loss spike after gradients shrink." data-zh="从 Adam 更新幅度的理论上界出发，通过三阶段动力学模型分析：为何在梯度同向减小后恢复正常梯度时，一、二阶动量衰减失配会引发数量级的步长放大与 Loss Spike。">Starting from the theoretical upper bound on Adam&#x27;s update magnitude, modeling a three-phase mechanism showing how timescale mismatch between first and second moments triggers an order-of-magnitude step-size jump and loss spike after gradients shrink.</p>
             </div>
           </li>
-        </ul>
+          </ul>
+        <button type="button" class="cat-more-btn" data-cat-more="optimization" data-expanded="false" data-extra-count="1" data-more-en="Show 1 more" data-more-zh="展开其余 1 篇" data-less-en="Show fewer" data-less-zh="收起"><span class="cat-more-label" data-en="Show 1 more" data-zh="展开其余 1 篇">Show 1 more</span></button>
+        </div>
       </section>
-      <section class="category-block" id="systems">
-        <h3 class="category-heading" data-en="Systems &amp; Kernels" data-zh="系统与算子">Systems &amp; Kernels</h3>
-        <ul class="post-list">
+      <section class="category-block" id="systems" data-category="systems" data-collapsed="false">
+        <button type="button" class="category-toggle" aria-expanded="true" aria-controls="list-systems">
+          <span class="category-chevron" aria-hidden="true"></span>
+          <span class="category-heading" data-en="Systems &amp; Kernels" data-zh="系统与算子">Systems &amp; Kernels</span>
+          <span class="category-count">(5)</span>
+        </button>
+        <div class="category-body" id="list-systems">
+          <ul class="post-list">
           <li class="post-row">
             <time datetime="2026-11-06">2026-11-06</time>
             <div class="post-row-body">
@@ -182,11 +213,17 @@
               <p class="post-row-summary" data-en="Comparing Newton–Schulz iterations in Muon against SVD to unpack the hierarchy from Big-O complexity and FLOP count to GEMM/Tensor Core throughput and arithmetic intensity." data-zh="从 Muon 中的 Newton–Schulz 迭代与 SVD 对比出发，理解 Big-O 复杂度、FLOPs、GEMM/Tensor Core 吞吐与 Arithmetic Intensity 之间的层次差异。">Comparing Newton–Schulz iterations in Muon against SVD to unpack the hierarchy from Big-O complexity and FLOP count to GEMM/Tensor Core throughput and arithmetic intensity.</p>
             </div>
           </li>
-        </ul>
+          </ul>
+        </div>
       </section>
-      <section class="category-block" id="architecture">
-        <h3 class="category-heading" data-en="Architecture &amp; Inference" data-zh="架构与推理">Architecture &amp; Inference</h3>
-        <ul class="post-list">
+      <section class="category-block" id="architecture" data-category="architecture" data-collapsed="false">
+        <button type="button" class="category-toggle" aria-expanded="true" aria-controls="list-architecture">
+          <span class="category-chevron" aria-hidden="true"></span>
+          <span class="category-heading" data-en="Architecture &amp; Inference" data-zh="架构与推理">Architecture &amp; Inference</span>
+          <span class="category-count">(2)</span>
+        </button>
+        <div class="category-body" id="list-architecture">
+          <ul class="post-list">
           <li class="post-row">
             <time datetime="2026-09-14">2026-09-14</time>
             <div class="post-row-body">
@@ -207,11 +244,17 @@
               <p class="post-row-summary" data-en="Examining why fixed Transformer depth caps per-token sequential compute, and how Chain-of-Thought turns next-token prediction itself into iterative computation over externalized token state." data-zh="从固定层数带来的单 token 串行计算深度上限出发，理解为什么 CoT 没有改变 next-token prediction，而是把 token 变成了迭代计算的中间状态。">Examining why fixed Transformer depth caps per-token sequential compute, and how Chain-of-Thought turns next-token prediction itself into iterative computation over externalized token state.</p>
             </div>
           </li>
-        </ul>
+          </ul>
+        </div>
       </section>
-      <section class="category-block" id="essays">
-        <h3 class="category-heading" data-en="Essays &amp; Reading Notes" data-zh="随笔与摘录">Essays &amp; Reading Notes</h3>
-        <ul class="post-list">
+      <section class="category-block" id="essays" data-category="essays" data-collapsed="false">
+        <button type="button" class="category-toggle" aria-expanded="true" aria-controls="list-essays">
+          <span class="category-chevron" aria-hidden="true"></span>
+          <span class="category-heading" data-en="Essays &amp; Reading Notes" data-zh="随笔与摘录">Essays &amp; Reading Notes</span>
+          <span class="category-count">(1)</span>
+        </button>
+        <div class="category-body" id="list-essays">
+          <ul class="post-list">
           <li class="post-row">
             <time datetime="2026-10-25">2026-10-25</time>
             <div class="post-row-body">
@@ -222,8 +265,10 @@
               <p class="post-row-summary" data-en="[Curated Reading] A saved and translated essay originally found on Xiaohongshu: why good research taste is neither SOTA chasing nor clever gap-filling, broken down into five dimensions and six daily habits." data-zh="【非原创摘录】整理自小红书的一篇科研品味长文：探讨为何好的科研 taste 不等于追逐 SOTA 或聪明地占坑，拆解五个能力维度与六条日常训练方法。">[Curated Reading] A saved and translated essay originally found on Xiaohongshu: why good research taste is neither SOTA chasing nor clever gap-filling, broken down into five dimensions and six daily habits.</p>
             </div>
           </li>
-        </ul>
+          </ul>
+        </div>
       </section>
+    </div>
   </main>
 
   <footer class="footer">

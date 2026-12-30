@@ -6,6 +6,11 @@
   const searchInput = document.getElementById("searchInput");
   const searchResults = document.getElementById("searchResults");
   const searchEmpty = document.getElementById("searchEmpty");
+  const postsShell = document.getElementById("postsShell");
+  const collapseAllBtn = document.getElementById("collapseAllBtn");
+  const densityButtons = document.querySelectorAll("#densitySwitch button[data-set-density]");
+  const catFilterButtons = document.querySelectorAll("[data-cat-filter]");
+  const catBlocks = document.querySelectorAll(".category-block[data-category]");
   const pageType = document.body.dataset.pageType || "index";
   const blogBase = document.body.dataset.blogBase || "./";
   const homeHrefBase = document.body.dataset.homeHref || "../";
@@ -15,6 +20,7 @@
 
   const params = new URLSearchParams(window.location.search);
   let lang = params.get("lang") === "zh" ? "zh" : "en";
+  let activeCat = "all";
   let searchIndex = null;
   let tocObserver = null;
 
@@ -110,6 +116,7 @@
 
     updateLangButtons();
     updateLinks();
+    updateIndexLabels();
     setupTocSpy();
     if (searchPanel && !searchPanel.hidden && searchInput) {
       renderSearch(searchInput.value);
@@ -241,6 +248,151 @@
         e.preventDefault();
         toggleSearch(true);
       }
+    });
+  }
+
+  // ===== Index Controls: Category Filter, Collapsible Groups, Show More, Density =====
+  function syncCollapseAllButton() {
+    if (!collapseAllBtn || !catBlocks.length) return;
+    if (activeCat !== "all") {
+      collapseAllBtn.hidden = true;
+      return;
+    }
+    collapseAllBtn.hidden = false;
+    const allCollapsed = Array.from(catBlocks).every(function (b) {
+      return b.dataset.collapsed === "true";
+    });
+    collapseAllBtn.dataset.state = allCollapsed ? "collapsed" : "expanded";
+    collapseAllBtn.dataset.en = allCollapsed ? "Expand all" : "Collapse all";
+    collapseAllBtn.dataset.zh = allCollapsed ? "全部展开" : "全部收起";
+    collapseAllBtn.textContent = lang === "zh" ? collapseAllBtn.dataset.zh : collapseAllBtn.dataset.en;
+  }
+
+  function syncMoreButton(btn) {
+    if (!btn) return;
+    const expanded = btn.dataset.expanded === "true";
+    const label = btn.querySelector(".cat-more-label");
+    if (label) {
+      const enText = expanded ? btn.dataset.lessEn : btn.dataset.moreEn;
+      const zhText = expanded ? btn.dataset.lessZh : btn.dataset.moreZh;
+      label.dataset.en = enText;
+      label.dataset.zh = zhText;
+      label.textContent = lang === "zh" ? zhText : enText;
+    }
+  }
+
+  function updateIndexLabels() {
+    if (pageType !== "index") return;
+    syncCollapseAllButton();
+    document.querySelectorAll(".cat-more-btn").forEach(syncMoreButton);
+  }
+
+  function setCategoryCollapsed(block, collapsed) {
+    block.dataset.collapsed = collapsed ? "true" : "false";
+    const toggle = block.querySelector(".category-toggle");
+    if (toggle) toggle.setAttribute("aria-expanded", collapsed ? "false" : "true");
+  }
+
+  function applyCategoryFilter(catId, syncHash) {
+    if (!postsShell || !catBlocks.length) return;
+    const valid = catId === "all" || Array.from(catBlocks).some(function (b) {
+      return b.dataset.category === catId;
+    });
+    activeCat = valid ? catId : "all";
+    postsShell.dataset.activeCat = activeCat;
+
+    catFilterButtons.forEach(function (btn) {
+      const isMatch = btn.dataset.catFilter === activeCat;
+      btn.classList.toggle("active", isMatch);
+      btn.setAttribute("aria-pressed", isMatch ? "true" : "false");
+    });
+
+    catBlocks.forEach(function (block) {
+      const isSingle = activeCat !== "all";
+      const visible = !isSingle || block.dataset.category === activeCat;
+      block.hidden = !visible;
+
+      const moreBtn = block.querySelector(".cat-more-btn");
+      const extras = block.querySelectorAll(".post-extra");
+
+      if (isSingle && visible) {
+        setCategoryCollapsed(block, false);
+        extras.forEach(function (row) { row.hidden = false; });
+        if (moreBtn) moreBtn.hidden = true;
+      } else if (!isSingle) {
+        const expanded = moreBtn && moreBtn.dataset.expanded === "true";
+        extras.forEach(function (row) { row.hidden = !expanded; });
+        if (moreBtn) {
+          moreBtn.hidden = false;
+          syncMoreButton(moreBtn);
+        }
+      }
+    });
+
+    syncCollapseAllButton();
+
+    if (syncHash && window.history && window.history.replaceState) {
+      const url = new URL(window.location.href);
+      url.hash = activeCat === "all" ? "" : "#" + activeCat;
+      window.history.replaceState(null, "", url.toString());
+    }
+  }
+
+  if (pageType === "index" && postsShell) {
+    catFilterButtons.forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        applyCategoryFilter(btn.dataset.catFilter, true);
+      });
+    });
+
+    catBlocks.forEach(function (block) {
+      const toggle = block.querySelector(".category-toggle");
+      if (toggle) {
+        toggle.addEventListener("click", function () {
+          const next = block.dataset.collapsed !== "true";
+          setCategoryCollapsed(block, next);
+          syncCollapseAllButton();
+        });
+      }
+      const moreBtn = block.querySelector(".cat-more-btn");
+      if (moreBtn) {
+        moreBtn.addEventListener("click", function () {
+          const willExpand = moreBtn.dataset.expanded !== "true";
+          moreBtn.dataset.expanded = willExpand ? "true" : "false";
+          block.querySelectorAll(".post-extra").forEach(function (row) {
+            row.hidden = !willExpand;
+          });
+          syncMoreButton(moreBtn);
+        });
+      }
+    });
+
+    if (collapseAllBtn) {
+      collapseAllBtn.addEventListener("click", function () {
+        const shouldCollapse = collapseAllBtn.dataset.state !== "collapsed";
+        catBlocks.forEach(function (block) {
+          setCategoryCollapsed(block, shouldCollapse);
+        });
+        syncCollapseAllButton();
+      });
+    }
+
+    densityButtons.forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        const nextDensity = btn.dataset.setDensity === "detailed" ? "detailed" : "compact";
+        postsShell.dataset.density = nextDensity;
+        densityButtons.forEach(function (b) {
+          b.setAttribute("aria-pressed", b.dataset.setDensity === nextDensity ? "true" : "false");
+        });
+      });
+    });
+
+    const initHash = window.location.hash ? window.location.hash.slice(1) : "all";
+    applyCategoryFilter(initHash || "all", false);
+
+    window.addEventListener("hashchange", function () {
+      const h = window.location.hash ? window.location.hash.slice(1) : "all";
+      applyCategoryFilter(h || "all", false);
     });
   }
 

@@ -66,6 +66,7 @@ CATEGORIES = [
 CATEGORY_MAP = {c["id"]: c for c in CATEGORIES}
 
 KATEX_VERSION = "0.16.21"
+PREVIEW_LIMIT = 5
 
 
 def parse_frontmatter(raw: str) -> tuple[dict[str, Any], str]:
@@ -248,7 +249,17 @@ def top_nav_html(home_href: str, blog_href: str, on_blog_index: bool) -> str:
 
 
 def build_index_page(posts: list[dict[str, Any]]) -> str:
-    cat_links = []
+    total_count = len(posts)
+    sidebar_cat_buttons = [
+        f'          <button type="button" class="cat-filter-btn active" data-cat-filter="all" aria-pressed="true">'
+        f'<span data-en="All" data-zh="全部">All</span>'
+        f'<span class="sidebar-count">{total_count}</span></button>'
+    ]
+    mobile_cat_buttons = [
+        f'        <button type="button" class="cat-pill active" data-cat-filter="all" aria-pressed="true">'
+        f'<span data-en="All" data-zh="全部">All</span>'
+        f'<span class="pill-count">{total_count}</span></button>'
+    ]
     cat_sections = []
 
     for cat in CATEGORIES:
@@ -256,16 +267,25 @@ def build_index_page(posts: list[dict[str, Any]]) -> str:
         if not cat_posts:
             continue
 
-        cat_links.append(
-            f'          <a href="#{cat["anchor"]}">'
+        sidebar_cat_buttons.append(
+            f'          <button type="button" class="cat-filter-btn" data-cat-filter="{cat["id"]}" aria-pressed="false">'
             f'<span data-en="{html.escape(cat["en"])}" data-zh="{html.escape(cat["zh"])}">{html.escape(cat["en"])}</span>'
-            f'<span class="sidebar-count">{len(cat_posts)}</span></a>'
+            f'<span class="sidebar-count">{len(cat_posts)}</span></button>'
+        )
+        mobile_cat_buttons.append(
+            f'        <button type="button" class="cat-pill" data-cat-filter="{cat["id"]}" aria-pressed="false">'
+            f'<span data-en="{html.escape(cat["en"])}" data-zh="{html.escape(cat["zh"])}">{html.escape(cat["en"])}</span>'
+            f'<span class="pill-count">{len(cat_posts)}</span></button>'
         )
 
         rows = []
-        for p in cat_posts:
+        extra_count = max(0, len(cat_posts) - PREVIEW_LIMIT)
+        for idx, p in enumerate(cat_posts):
+            is_extra = idx >= PREVIEW_LIMIT
+            extra_cls = " post-extra" if is_extra else ""
+            extra_attr = " hidden" if is_extra else ""
             rows.append(
-                f"""          <li class="post-row">
+                f"""          <li class="post-row{extra_cls}"{extra_attr}>
             <time datetime="{p['date']}">{p['date']}</time>
             <div class="post-row-body">
               <div class="post-row-head">
@@ -277,12 +297,31 @@ def build_index_page(posts: list[dict[str, Any]]) -> str:
           </li>"""
             )
 
+        more_btn_html = ""
+        if extra_count > 0:
+            en_more = f"Show {extra_count} more"
+            zh_more = f"展开其余 {extra_count} 篇"
+            more_btn_html = (
+                f'\n        <button type="button" class="cat-more-btn" data-cat-more="{cat["id"]}" '
+                f'data-expanded="false" data-extra-count="{extra_count}" '
+                f'data-more-en="{en_more}" data-more-zh="{zh_more}" '
+                f'data-less-en="Show fewer" data-less-zh="收起">'
+                f'<span class="cat-more-label" data-en="{en_more}" data-zh="{zh_more}">{en_more}</span>'
+                f'</button>'
+            )
+
         cat_sections.append(
-            f"""      <section class="category-block" id="{cat['anchor']}">
-        <h3 class="category-heading" data-en="{html.escape(cat['en'])}" data-zh="{html.escape(cat['zh'])}">{html.escape(cat['en'])}</h3>
-        <ul class="post-list">
+            f"""      <section class="category-block" id="{cat['anchor']}" data-category="{cat['id']}" data-collapsed="false">
+        <button type="button" class="category-toggle" aria-expanded="true" aria-controls="list-{cat['id']}">
+          <span class="category-chevron" aria-hidden="true"></span>
+          <span class="category-heading" data-en="{html.escape(cat['en'])}" data-zh="{html.escape(cat['zh'])}">{html.escape(cat['en'])}</span>
+          <span class="category-count">({len(cat_posts)})</span>
+        </button>
+        <div class="category-body" id="list-{cat['id']}">
+          <ul class="post-list">
 {chr(10).join(rows)}
-        </ul>
+          </ul>{more_btn_html}
+        </div>
       </section>"""
         )
 
@@ -311,8 +350,8 @@ def build_index_page(posts: list[dict[str, Any]]) -> str:
 
       <div class="sidebar-section desktop-only">
         <h2 class="sidebar-title" data-en="Categories" data-zh="分类">Categories</h2>
-        <div class="sidebar-nav">
-{chr(10).join(cat_links)}
+        <div class="sidebar-nav" role="group" aria-label="Filter by category">
+{chr(10).join(sidebar_cat_buttons)}
         </div>
       </div>
     </div>
@@ -326,9 +365,24 @@ def build_index_page(posts: list[dict[str, Any]]) -> str:
       <p class="blog-intro" data-en="Research notes on optimization geometry, training dynamics, and high-performance systems." data-zh="关于优化几何、训练动力学与高性能系统的研究笔记。">Research notes on optimization geometry, training dynamics, and high-performance systems.</p>
     </header>
 
-    <h2 class="posts-heading" data-en="Posts" data-zh="全部文章">Posts</h2>
+    <div class="posts-toolbar">
+      <h2 class="posts-heading" data-en="Posts" data-zh="全部文章">Posts</h2>
+      <div class="posts-controls">
+        <button type="button" class="collapse-all-btn" id="collapseAllBtn" data-state="expanded" data-en="Collapse all" data-zh="全部收起">Collapse all</button>
+        <div class="density-switch" id="densitySwitch" role="group" aria-label="List density">
+          <button type="button" data-set-density="compact" aria-pressed="true" data-en="Compact" data-zh="紧凑">Compact</button>
+          <button type="button" data-set-density="detailed" aria-pressed="false" data-en="Summaries" data-zh="摘要">Summaries</button>
+        </div>
+      </div>
+    </div>
 
+    <div class="mobile-cat-bar" role="group" aria-label="Filter by category">
+{chr(10).join(mobile_cat_buttons)}
+    </div>
+
+    <div class="posts-shell" id="postsShell" data-density="compact" data-active-cat="all">
 {chr(10).join(cat_sections)}
+    </div>
   </main>
 
   <footer class="footer">

@@ -559,64 +559,40 @@
     font-size: 13.8px;
     color: var(--muted);
     margin-top: 3px;
-    line-height: 1.48;
+    line-height: 1.5;
   }
   .authors b {
     color: var(--ink);
     font-weight: 600;
   }
-  .pub-meta-row {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 5px 9px;
-    margin-top: 4.5px;
-  }
   .pub-meta-tag {
     color: var(--muted);
-    font-size: 12.8px;
-    line-height: 1.4;
+    font-size: 13px;
+  }
+  .ccf-tag {
+    font-style: italic;
+    font-weight: 700;
+    color: var(--ink);
+    font-size: 13px;
   }
   .pub-links {
     display: inline-flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 6px;
-  }
-  .chip-link {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    font-size: 12.2px;
-    font-weight: 500;
-    line-height: 1.25;
-    padding: 2.5px 8px;
-    border-radius: 4px;
-    border: 1px solid var(--link-border);
-    background: var(--surface);
-    color: var(--link);
-    text-decoration: none;
+    align-items: baseline;
+    gap: 8px;
     white-space: nowrap;
   }
-  .chip-link:hover {
-    background: var(--link);
-    border-color: var(--link);
-    color: #FAF9F5;
-  }
-  .chip-link code {
-    font-family: var(--mono);
-    font-size: 11.5px;
-    color: inherit;
+  .pub-links a {
+    font-weight: 500;
   }
 
   .pub-callout {
-    margin-top: 9px;
-    padding: 7px 12px;
+    margin-top: 7px;
+    padding: 6px 11px;
     border-left: 2px solid var(--accent);
     border-radius: 0 5px 5px 0;
     background: var(--accent-soft);
     font-size: 13.2px;
-    line-height: 1.52;
+    line-height: 1.5;
     color: var(--accent);
   }
   .pub-callout a {
@@ -625,66 +601,62 @@
     text-decoration-color: rgba(160, 57, 37, 0.4);
   }
   .scholar-note {
-    margin: 12px 0 0;
+    margin: 10px 0 0;
     font-size: 14px;
     color: var(--muted);
   }
 
-  /* Projects: Editorial Highlight Card */
-  .project-card {
-    background: var(--surface);
-    border: 1px solid var(--line);
-    border-radius: 8px;
-    padding: 18px 20px;
-    box-shadow: 0 1px 3px rgba(32, 37, 39, 0.03);
-  }
+  /* Projects: Clean & Compact */
   .project-title {
-    font-size: 16px;
+    font-size: 15.8px;
     font-weight: 600;
     line-height: 1.4;
     color: var(--ink);
-    margin: 0 0 6px;
+    margin: 0 0 3px;
   }
   .project-meta {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 6px 10px;
-    font-size: 13.5px;
+    font-size: 13.8px;
     color: var(--muted);
-    margin: 0 0 12px;
+    margin: 0 0 9px;
+    line-height: 1.48;
   }
   .project-meta b { color: var(--ink); }
+  .project-meta a {
+    font-weight: 500;
+    white-space: nowrap;
+  }
+  .project-meta code {
+    font-family: var(--mono);
+    font-size: 12.2px;
+  }
   .project-lead {
-    margin: 0 0 9px;
+    margin: 0 0 8px;
     font-size: 14.8px;
     color: var(--ink);
   }
   .project-bullets {
-    margin: 0 0 14px;
+    margin: 0 0 10px;
     padding-left: 19px;
     font-size: 14.5px;
-    line-height: 1.6;
+    line-height: 1.58;
     color: var(--muted);
   }
-  .project-bullets li { margin-bottom: 7px; }
+  .project-bullets li { margin-bottom: 6px; }
   .project-bullets li:last-child { margin-bottom: 0; }
   .project-bullets strong { color: var(--ink); }
   .project-bullets li::marker { color: var(--link); }
   .project-bench {
     margin: 0;
-    padding: 10px 14px;
-    border: 1px solid rgba(33, 89, 99, 0.16);
-    border-radius: 6px;
-    background: rgba(33, 89, 99, 0.048);
-    font-size: 14px;
-    line-height: 1.58;
+    padding-top: 8px;
+    border-top: 1px dashed var(--line);
+    font-size: 14.2px;
+    line-height: 1.56;
     color: var(--ink);
   }
   .metric-em {
     color: var(--link);
     font-weight: 600;
-    background: rgba(33, 89, 99, 0.1);
+    background: var(--link-soft);
     padding: 1px 6px;
     border-radius: 3px;
     white-space: nowrap;
@@ -801,14 +773,11 @@
       padding-top: 0;
       margin-bottom: 5px;
     }
-    .project-card { padding: 15px 15px; }
-    .project-bench { padding: 9px 11px; font-size: 13.5px; }
   }
 
   @media print {
     nav, .visitor-details, .copy-btn { display: none; }
     body { padding: 0; max-width: 100%; }
-    .project-card { box-shadow: none; }
   }
 </style>
 </head>
@@ -951,14 +920,7 @@
         </div>
         <div class="pub-body">
           <div class="pub-title">MuonEq: Balancing Before Orthogonalization with Lightweight Equilibration</div>
-          <div class="authors"><b>Da Chang</b>, Qiankun Shi, Lvgang Zhang, Yu Li, Ruijie Zhang, Yao Lu, Yongxiang Liu, Ganzhao Yuan</div>
-          <div class="pub-meta-row">
-            <span class="pub-meta-tag" data-en="Under review" data-zh="在审">Under review</span>
-            <span class="pub-links">
-              <a class="chip-link" href="https://arxiv.org/pdf/2603.28254" target="_blank" rel="noopener">PDF</a>
-              <a class="chip-link" href="https://github.com/MaeChd/muon-eq" target="_blank" rel="noopener">Code</a>
-            </span>
-          </div>
+          <div class="authors"><b>Da Chang</b>, Qiankun Shi, Lvgang Zhang, Yu Li, Ruijie Zhang, Yao Lu, Yongxiang Liu, Ganzhao Yuan · <span class="pub-meta-tag" data-en="Under review" data-zh="在审">Under review</span> · <span class="pub-links"><a href="https://arxiv.org/pdf/2603.28254" target="_blank" rel="noopener">PDF</a><a href="https://github.com/MaeChd/muon-eq" target="_blank" rel="noopener">Code</a></span></div>
           <div class="pub-callout" data-en="This work introduced MuonEq-R for row equilibration before orthogonalization, a method OpenAI founding member and Anthropic pretraining researcher Andrej Karpathy adopted in <a href='https://github.com/karpathy/nanochat/commit/4e014d31b1d57a6c7f38c5db578a2292bc7c3429' target='_blank' rel='noopener'>nanochat</a>." data-zh="OpenAI 创始成员、Anthropic 预训练研究员 Andrej Karpathy 在 <a href='https://github.com/karpathy/nanochat/commit/4e014d31b1d57a6c7f38c5db578a2292bc7c3429' target='_blank' rel='noopener'>nanochat</a> 中采用了我们的先行均衡，再正交化的 MuonEq-R 方法。">This work introduced MuonEq-R for row equilibration before orthogonalization, a method OpenAI founding member and Anthropic pretraining researcher Andrej Karpathy adopted in <a href="https://github.com/karpathy/nanochat/commit/4e014d31b1d57a6c7f38c5db578a2292bc7c3429" target="_blank" rel="noopener">nanochat</a>.</div>
         </div>
       </div>
@@ -969,14 +931,7 @@
         </div>
         <div class="pub-body">
           <div class="pub-title">On the Convergence of Muon and Beyond</div>
-          <div class="authors"><b>Da Chang</b>, Yongxiang Liu, Ganzhao Yuan</div>
-          <div class="pub-meta-row">
-            <span class="pub-meta-tag" data-en="Under review" data-zh="在审">Under review</span>
-            <span class="pub-links">
-              <a class="chip-link" href="https://arxiv.org/pdf/2509.15816" target="_blank" rel="noopener">PDF</a>
-              <a class="chip-link" href="https://github.com/MaeChd/MUON-MVR" target="_blank" rel="noopener">Code</a>
-            </span>
-          </div>
+          <div class="authors"><b>Da Chang</b>, Yongxiang Liu, Ganzhao Yuan · <span class="pub-meta-tag" data-en="Under review" data-zh="在审">Under review</span> · <span class="pub-links"><a href="https://arxiv.org/pdf/2509.15816" target="_blank" rel="noopener">PDF</a><a href="https://github.com/MaeChd/MUON-MVR" target="_blank" rel="noopener">Code</a></span></div>
         </div>
       </div>
     </div>
@@ -989,14 +944,7 @@
         </div>
         <div class="pub-body">
           <div class="pub-title">Looping Beyond Twice: A Scalable Recipe for Looped Mixture-of-Experts</div>
-          <div class="authors">Di He, Pengxiang Li, <b>Da Chang</b>, Qingyan Meng, Lu Yin, Shiwei Liu</div>
-          <div class="pub-meta-row">
-            <span class="pub-meta-tag">CCF A</span>
-            <span class="pub-links">
-              <a class="chip-link" href="https://arxiv.org/pdf/2610.01153" target="_blank" rel="noopener">PDF</a>
-              <a class="chip-link" href="https://github.com/hed-ucas/LOOM" target="_blank" rel="noopener">Code</a>
-            </span>
-          </div>
+          <div class="authors">Di He, Pengxiang Li, <b>Da Chang</b>, Qingyan Meng, Lu Yin, Shiwei Liu · <span class="ccf-tag">CCF A</span> · <span class="pub-links"><a href="https://arxiv.org/pdf/2610.01153" target="_blank" rel="noopener">PDF</a><a href="https://github.com/hed-ucas/LOOM" target="_blank" rel="noopener">Code</a></span></div>
         </div>
       </div>
 
@@ -1007,13 +955,7 @@
         </div>
         <div class="pub-body">
           <div class="pub-title">KG-SAM: Injecting Anatomical Knowledge into Segment Anything Models via Conditional Random Fields</div>
-          <div class="authors">Yu Li, <b>Da Chang</b>, Xi Xiao</div>
-          <div class="pub-meta-row">
-            <span class="pub-meta-tag">CCF B</span>
-            <span class="pub-links">
-              <a class="chip-link" href="https://arxiv.org/abs/2509.21750" target="_blank" rel="noopener">PDF</a>
-            </span>
-          </div>
+          <div class="authors">Yu Li, <b>Da Chang</b>, Xi Xiao · <span class="ccf-tag">CCF B</span> · <span class="pub-links"><a href="https://arxiv.org/abs/2509.21750" target="_blank" rel="noopener">PDF</a></span></div>
         </div>
       </div>
 
@@ -1023,14 +965,7 @@
         </div>
         <div class="pub-body">
           <div class="pub-title">Calibrating and Rotating: A Unified Framework for Weight Conditioning in PEFT</div>
-          <div class="authors"><b>Da Chang</b>, Peng Xue, Yu Li, Yongxiang Liu, Pengxiang Xu, Shixun Zhang</div>
-          <div class="pub-meta-row">
-            <span class="pub-meta-tag">CCF A</span>
-            <span class="pub-links">
-              <a class="chip-link" href="https://arxiv.org/pdf/2511.00051" target="_blank" rel="noopener">PDF</a>
-              <a class="chip-link" href="https://github.com/MaeChd/SORA" target="_blank" rel="noopener">Code</a>
-            </span>
-          </div>
+          <div class="authors"><b>Da Chang</b>, Peng Xue, Yu Li, Yongxiang Liu, Pengxiang Xu, Shixun Zhang · <span class="ccf-tag">CCF A</span> · <span class="pub-links"><a href="https://arxiv.org/pdf/2511.00051" target="_blank" rel="noopener">PDF</a><a href="https://github.com/MaeChd/SORA" target="_blank" rel="noopener">Code</a></span></div>
         </div>
       </div>
 
@@ -1041,14 +976,7 @@
         </div>
         <div class="pub-body">
           <div class="pub-title">MGUP: A Momentum-Gradient Alignment Update Policy for Stochastic Optimization</div>
-          <div class="authors"><b>Da Chang</b>, Ganzhao Yuan</div>
-          <div class="pub-meta-row">
-            <span class="pub-meta-tag">CCF A</span>
-            <span class="pub-links">
-              <a class="chip-link" href="https://openreview.net/pdf?id=TDFSKAspoQ" target="_blank" rel="noopener">PDF</a>
-              <a class="chip-link" href="https://github.com/MaeChd/MGUP" target="_blank" rel="noopener">Code</a>
-            </span>
-          </div>
+          <div class="authors"><b>Da Chang</b>, Ganzhao Yuan · <span class="ccf-tag">CCF A</span> · <span class="pub-links"><a href="https://openreview.net/pdf?id=TDFSKAspoQ" target="_blank" rel="noopener">PDF</a><a href="https://github.com/MaeChd/MGUP" target="_blank" rel="noopener">Code</a></span></div>
         </div>
       </div>
     </div>
@@ -1061,14 +989,7 @@
         </div>
         <div class="pub-body">
           <div class="pub-title">TABS: A Dual-Track Training Algorithm Benchmark Suite across Classical and Foundation Models</div>
-          <div class="authors"><b>Da Chang*</b>, Cheng Chen*, Chunhao Han*, Yaoshuai Ma*, Qiankun Shi*, Lvgang Zhang*, Huigan Zheng*, Yongxiang Liu*, Pengxiang Xu*, Shixun Zhang*</div>
-          <div class="pub-meta-row">
-            <span class="pub-meta-tag" data-en="Research report · Pengcheng Laboratory · Equal contribution (alphabetical)" data-zh="研究报告 · 鹏城实验室 · 共同贡献（按姓氏字母排序）">Research report · Pengcheng Laboratory · Equal contribution (alphabetical)</span>
-            <span class="pub-links">
-              <a class="chip-link" href="https://arxiv.org/pdf/2612.34407" target="_blank" rel="noopener">PDF</a>
-              <a class="chip-link" href="https://github.com/rd-rdm/TABS" target="_blank" rel="noopener">Code</a>
-            </span>
-          </div>
+          <div class="authors"><b>Da Chang*</b>, Cheng Chen*, Chunhao Han*, Yaoshuai Ma*, Qiankun Shi*, Lvgang Zhang*, Huigan Zheng*, Yongxiang Liu*, Pengxiang Xu*, Shixun Zhang* · <span class="pub-meta-tag" data-en="Research report · Pengcheng Laboratory · Equal contribution (alphabetical)" data-zh="研究报告 · 鹏城实验室 · 共同贡献（按姓氏字母排序）">Research report · Pengcheng Laboratory · Equal contribution (alphabetical)</span> · <span class="pub-links"><a href="https://arxiv.org/pdf/2612.34407" target="_blank" rel="noopener">PDF</a><a href="https://github.com/rd-rdm/TABS" target="_blank" rel="noopener">Code</a></span></div>
         </div>
       </div>
 
@@ -1078,13 +999,7 @@
         </div>
         <div class="pub-body">
           <div class="pub-title">Muse: Representation Geometry of Muon Beyond Normalized Momentum</div>
-          <div class="authors"><b>Da Chang*</b>, Qiankun Shi*, Lvgang Zhang*, Di He, Yaoshuai Ma, Ganzhao Yuan, Yongxiang Liu</div>
-          <div class="pub-meta-row">
-            <span class="pub-meta-tag" data-en="Research report · Pengcheng Laboratory" data-zh="研究报告 · 鹏城实验室">Research report · Pengcheng Laboratory</span>
-            <span class="pub-links">
-              <a class="chip-link" href="https://arxiv.org/pdf/2607.14536" target="_blank" rel="noopener">PDF</a>
-            </span>
-          </div>
+          <div class="authors"><b>Da Chang*</b>, Qiankun Shi*, Lvgang Zhang*, Di He, Yaoshuai Ma, Ganzhao Yuan, Yongxiang Liu · <span class="pub-meta-tag" data-en="Research report · Pengcheng Laboratory" data-zh="研究报告 · 鹏城实验室">Research report · Pengcheng Laboratory</span> · <span class="pub-links"><a href="https://arxiv.org/pdf/2607.14536" target="_blank" rel="noopener">PDF</a></span></div>
         </div>
       </div>
     </div>
@@ -1097,19 +1012,14 @@
       <span class="sec-keywords">Megatron · Kernel Fusion · ZeRO Sharding</span>
     </div>
 
-    <article class="project-card">
-      <div class="project-title">Distributed Muon-based Training on a SuperPod (128 NPUs)</div>
-      <div class="project-meta">
-        <span><b>Da Chang</b> · <span data-en="Pengcheng Laboratory" data-zh="鹏城实验室">Pengcheng Laboratory</span></span>
-        <a class="chip-link" href="https://github.com/rd-rdm/TABS/tree/main/megatron_update" target="_blank" rel="noopener">Code · <code>TABS/megatron_update</code></a>
-      </div>
-      <p class="project-lead" data-en="Integrated Muon with MoE expert parallelism in Megatron and MindSpeed:" data-zh="基于 Megatron 和 MindSpeed 将 Muon 接入 MoE 专家并行：">Integrated Muon with MoE expert parallelism in Megatron and MindSpeed:</p>
-      <ul class="project-bullets">
-        <li data-en="<strong>Expert updates &amp; FuseMuon kernel:</strong> Reassembled tensor-parallel shards per expert, scaled learning rates by each expert’s matrix dimensions, and batched Newton–Schulz orthogonalization. Triton FuseMuon fuses matrix multiplication, scaling, and residual addition with triangular Gram tiling, mirrored write-back, and two alternating reusable buffers." data-zh="<strong>专家更新与正交化内核：</strong>按专家重组张量并行分片，以单个专家的矩阵尺寸缩放学习率，并批量执行 Newton–Schulz 正交化。FuseMuon 用 Triton 融合矩阵乘、缩放和残差加法，支持 Gram 矩阵三角分块与镜像写回，交替复用两块迭代缓冲区。"><strong>Expert updates &amp; FuseMuon kernel:</strong> Reassembled tensor-parallel shards per expert, scaled learning rates by each expert’s matrix dimensions, and batched Newton–Schulz orthogonalization. Triton FuseMuon fuses matrix multiplication, scaling, and residual addition with triangular Gram tiling, mirrored write-back, and two alternating reusable buffers.</li>
-        <li data-en="<strong>Muon ZeRO sharding &amp; communication:</strong> Assigned whole parameters to ranks within each data-parallel group, aggregating gradients via ReduceScatter for owner orthogonalization and synchronizing updated parameters via AllGather." data-zh="<strong>重构 Muon ZeRO 分片与通信：</strong>在数据并行组内以完整参数为单位分片，用 ReduceScatter 聚合梯度至持有参数的 rank 完成正交化，再用 AllGather 同步更新后的参数。"><strong>Muon ZeRO sharding &amp; communication:</strong> Assigned whole parameters to ranks within each data-parallel group, aggregating gradients via ReduceScatter for owner orthogonalization and synchronizing updated parameters via AllGather.</li>
-      </ul>
-      <p class="project-bench" data-en="<strong>32-NPU benchmark (12-billion-token pretraining):</strong> Compared with element-wise sharding, inner optimizer step time fell from <span class='metric-em'>194.93 ms to 10.19 ms</span>, reducing end-to-end training step time by <span class='metric-em'>about 6.4%</span>." data-zh="<strong>32 张 NPU 预训练验证（120 亿 token）：</strong>相比逐元素分片，优化器内部更新耗时从 <span class='metric-em'>194.93 ms 降至 10.19 ms</span>，端到端单步训练耗时下降 <span class='metric-em'>约 6.4%</span>。"><strong>32-NPU benchmark (12-billion-token pretraining):</strong> Compared with element-wise sharding, inner optimizer step time fell from <span class="metric-em">194.93 ms to 10.19 ms</span>, reducing end-to-end training step time by <span class="metric-em">about 6.4%</span>.</p>
-    </article>
+    <div class="project-title">Distributed Muon-based Training on a SuperPod (128 NPUs)</div>
+    <div class="project-meta"><b>Da Chang</b> · <span data-en="Pengcheng Laboratory" data-zh="鹏城实验室">Pengcheng Laboratory</span> · <a href="https://github.com/rd-rdm/TABS/tree/main/megatron_update" target="_blank" rel="noopener">Code (<code>TABS/megatron_update</code>)</a></div>
+    <p class="project-lead" data-en="Integrated Muon with MoE expert parallelism in Megatron and MindSpeed:" data-zh="基于 Megatron 和 MindSpeed 将 Muon 接入 MoE 专家并行：">Integrated Muon with MoE expert parallelism in Megatron and MindSpeed:</p>
+    <ul class="project-bullets">
+      <li data-en="<strong>Expert updates &amp; FuseMuon kernel:</strong> Reassembled tensor-parallel shards per expert, scaled learning rates by each expert’s matrix dimensions, and batched Newton–Schulz orthogonalization. Triton FuseMuon fuses matrix multiplication, scaling, and residual addition with triangular Gram tiling, mirrored write-back, and two alternating reusable buffers." data-zh="<strong>专家更新与正交化内核：</strong>按专家重组张量并行分片，以单个专家的矩阵尺寸缩放学习率，并批量执行 Newton–Schulz 正交化。FuseMuon 用 Triton 融合矩阵乘、缩放和残差加法，支持 Gram 矩阵三角分块与镜像写回，交替复用两块迭代缓冲区。"><strong>Expert updates &amp; FuseMuon kernel:</strong> Reassembled tensor-parallel shards per expert, scaled learning rates by each expert’s matrix dimensions, and batched Newton–Schulz orthogonalization. Triton FuseMuon fuses matrix multiplication, scaling, and residual addition with triangular Gram tiling, mirrored write-back, and two alternating reusable buffers.</li>
+      <li data-en="<strong>Muon ZeRO sharding &amp; communication:</strong> Assigned whole parameters to ranks within each data-parallel group, aggregating gradients via ReduceScatter for owner orthogonalization and synchronizing updated parameters via AllGather." data-zh="<strong>重构 Muon ZeRO 分片与通信：</strong>在数据并行组内以完整参数为单位分片，用 ReduceScatter 聚合梯度至持有参数的 rank 完成正交化，再用 AllGather 同步更新后的参数。"><strong>Muon ZeRO sharding &amp; communication:</strong> Assigned whole parameters to ranks within each data-parallel group, aggregating gradients via ReduceScatter for owner orthogonalization and synchronizing updated parameters via AllGather.</li>
+    </ul>
+    <p class="project-bench" data-en="<strong>32-NPU benchmark (12-billion-token pretraining):</strong> Compared with element-wise sharding, inner optimizer step time fell from <span class='metric-em'>194.93 ms to 10.19 ms</span>, reducing end-to-end training step time by <span class='metric-em'>about 6.4%</span>." data-zh="<strong>32 张 NPU 预训练验证（120 亿 token）：</strong>相比逐元素分片，优化器内部更新耗时从 <span class='metric-em'>194.93 ms 降至 10.19 ms</span>，端到端单步训练耗时下降 <span class='metric-em'>约 6.4%</span>。"><strong>32-NPU benchmark (12-billion-token pretraining):</strong> Compared with element-wise sharding, inner optimizer step time fell from <span class="metric-em">194.93 ms to 10.19 ms</span>, reducing end-to-end training step time by <span class="metric-em">about 6.4%</span>.</p>
   </main>
 
   <!-- FOOTER -->
