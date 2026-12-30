@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>The Gap Between Asymptotic Complexity and Actual FLOPs — Da Chang</title>
+<meta name="description" content="Comparing Newton–Schulz iterations in Muon against SVD to unpack the hierarchy from Big-O complexity and FLOP count to GEMM/Tensor Core throughput and arithmetic intensity." />
+<link rel="canonical" href="https://maechd.github.io/blog/2026-08-28-complexity-and-flops-gap/" />
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23FAF9F5'/%3E%3Crect x='2' y='2' width='60' height='60' rx='10' fill='none' stroke='%23215963' stroke-opacity='0.28' stroke-width='2'/%3E%3Ctext x='32' y='44' text-anchor='middle' font-family='Georgia,serif' font-size='36' font-weight='600' fill='%23215963'%3ED%3C/text%3E%3C/svg%3E" />
+<script>
+  if (new URLSearchParams(window.location.search).get("lang") === "zh") {
+    document.documentElement.classList.add("lang-pending");
+  }
+</script>
+<noscript><style>html.lang-pending body { visibility: visible !important; }</style></noscript>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.21/dist/katex.min.css" crossorigin="anonymous" />
+<link rel="stylesheet" href="../assets/blog.css" />
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.21/dist/katex.min.js" crossorigin="anonymous"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.21/dist/contrib/auto-render.min.js" crossorigin="anonymous"></script>
+</head>
+<body data-page-type="post" data-blog-base="../" data-home-href="../../" data-title-en="The Gap Between Asymptotic Complexity and Actual FLOPs — Da Chang" data-title-zh="计算复杂度与实际 FLOPs 的 Gap — 昌达 (Da Chang)">
+
+  <aside>
+    <div class="aside-inner">
+      <a class="author-card" href="../../" data-lang-link>
+        <div class="author-avatar">
+          <img src="../../img/me_v2.jpg" alt="Da Chang" />
+        </div>
+        <div class="author-name" data-en="Da Chang<small>昌达</small>" data-zh="昌 达<small>Da Chang</small>">Da Chang<small>昌达</small></div>
+      </a>
+
+      <div class="sidebar-section desktop-only">
+        <h2 class="sidebar-title" data-en="On this page" data-zh="本页目录">On this page</h2>
+        <div class="toc-list lang-pane desktop-toc" data-lang="en"><a href="#en-flops-vs-flop-s">FLOPs vs. FLOP/s</a>
+<a href="#en-gemm-and-tensor-cores">GEMM and Tensor Cores</a>
+<a href="#en-why-is-svd-different">Why Is SVD Different?</a>
+<a href="#en-one-more-quantity-arithmetic-intensity">One More Quantity: Arithmetic Intensity</a>
+<a href="#en-from-asymptotic-complexity-to-real-world-speed">From Asymptotic Complexity to Real-World Speed</a></div>
+        <div class="toc-list lang-pane desktop-toc" data-lang="zh" hidden><a href="#zh-flops-与-flop-s">FLOPs 与 FLOP/s</a>
+<a href="#zh-gemm-与-tensor-core">GEMM 与 Tensor Core</a>
+<a href="#zh-为什么-svd-不一样">为什么 SVD 不一样？</a>
+<a href="#zh-还差一个量-arithmetic-intensity">还差一个量：Arithmetic Intensity</a>
+<a href="#zh-从复杂度到真实计算">从复杂度到真实计算</a></div>
+      </div>
+    </div>
+  </aside>
+
+  <main>
+    <nav class="top-nav" aria-label="Blog navigation">
+      <a href="../../" data-lang-link data-en="Home" data-zh="主页">Home</a>
+      <a href="../" data-lang-link data-en="Blog" data-zh="博客">Blog</a>
+      <button type="button" class="search-trigger" id="searchTrigger" aria-expanded="false" aria-controls="searchPanel" data-en="Search" data-zh="搜索">Search</button>
+      <div class="lang-switch" id="langSwitch" role="group" aria-label="Language">
+        <button type="button" data-set-lang="en" aria-pressed="true">EN</button>
+        <button type="button" data-set-lang="zh" aria-pressed="false">中文</button>
+      </div>
+    </nav>
+
+    <div class="search-panel" id="searchPanel" hidden>
+      <div class="search-input-wrap">
+        <input type="search" class="search-input" id="searchInput" autocomplete="off" placeholder="Search posts by title, topic, or keywords…" aria-label="Search blog posts" />
+      </div>
+      <p class="search-empty" id="searchEmpty" hidden></p>
+      <ul class="search-results" id="searchResults"></ul>
+    </div>
+
+    <article class="article-wrap">
+      <div class="byline">
+        <a class="byline-cat" href="../#systems" data-lang-link data-en="Systems &amp; Kernels" data-zh="系统与算子">Systems &amp; Kernels</a>
+        <span aria-hidden="true">·</span>
+        <time datetime="2026-08-28">2026-08-28</time>
+        <span aria-hidden="true">·</span>
+        <span data-en="6 min read" data-zh="约 6 分钟阅读">6 min read</span>
+      </div>
+
+      <h1 class="article-title" data-en="The Gap Between Asymptotic Complexity and Actual FLOPs" data-zh="计算复杂度与实际 FLOPs 的 Gap">The Gap Between Asymptotic Complexity and Actual FLOPs</h1>
+
+      <details class="mobile-toc">
+        <summary data-en="On this page" data-zh="本页目录">On this page</summary>
+        <div class="toc-list lang-pane mobile-toc-list" data-lang="en"><a href="#en-flops-vs-flop-s">FLOPs vs. FLOP/s</a>
+<a href="#en-gemm-and-tensor-cores">GEMM and Tensor Cores</a>
+<a href="#en-why-is-svd-different">Why Is SVD Different?</a>
+<a href="#en-one-more-quantity-arithmetic-intensity">One More Quantity: Arithmetic Intensity</a>
+<a href="#en-from-asymptotic-complexity-to-real-world-speed">From Asymptotic Complexity to Real-World Speed</a></div>
+        <div class="toc-list lang-pane mobile-toc-list" data-lang="zh" hidden><a href="#zh-flops-与-flop-s">FLOPs 与 FLOP/s</a>
+<a href="#zh-gemm-与-tensor-core">GEMM 与 Tensor Core</a>
+<a href="#zh-为什么-svd-不一样">为什么 SVD 不一样？</a>
+<a href="#zh-还差一个量-arithmetic-intensity">还差一个量：Arithmetic Intensity</a>
+<a href="#zh-从复杂度到真实计算">从复杂度到真实计算</a></div>
+      </details>
+
+      <div class="prose lang-pane" data-lang="en">
+<p>While digging through several pre-LLM papers recently, I noticed an interesting pattern: the core ideas behind many so-called &quot;new methods&quot; today were already studied years ago. There are many reasons why they are only shining now, and one of the biggest is the gap between theoretical computational complexity and hardware-efficient computation. Take SVD (Singular Value Decomposition) as an example. It is a foundational analytical tool for many classical methods, yet its $O(mn^2)$ complexity made it widely criticized as impractical to invoke frequently in high-performance computing. As a result, even promising SVD-based methods were largely buried during the rapid rise of deep learning.</p>
+<p>Now consider the Newton–Schulz (NS) iteration in Muon, which I am familiar with. Its goal is to approximate $(XX^\top)^{-1/2}X$, with the core step being the approximation of $(XX^\top)^{-1/2}$. The standard approach uses a polynomial approximation:</p>
+<div class="math-block">$$
+(XX^\top)^{-1/2} \approx a I + b XX^\top + c (XX^\top)^2
+$$</div>
+<p>Through iteration, we obtain:</p>
+<div class="math-block">$$
+X_{t+1} := \left[a I + b X_tX_t^\top + c (X_tX_t^\top)^2\right]X_t = aX_t + bX_tX_t^\top X_t + c(X_tX_t^\top)^2X_t \approx (X_tX_t^\top)^{-1/2}X_t
+$$</div>
+<p>In essence, this applies a polynomial mapping to the singular values:</p>
+<div class="math-block">$$
+X_{t+1} = U(a\Sigma_t + b \Sigma_t^3 + c \Sigma_t^5) V^\top
+$$</div>
+<p>By choosing appropriate coefficients, we repeatedly compress the dynamic range of the singular values so that $\Sigma_t$ rapidly approaches $I$—or more precisely, concentrates its singular values into a narrow band around $1$. Classical NS aims for convergence to $1$, whereas the aggressive quintic coefficients used in Muon prioritize fast spectral compression within a small fixed number of steps.</p>
+<p>Notice that every operation here is essentially matrix multiplication, which maps directly to GEMM on real hardware. Analyzing a typical 5-step NS iteration, without loss of generality assume $X\in \mathbb{R}^{m\times n}$ with $m \le n$.</p>
+<p>In actual execution, we first compute $A=X_tX_t^\top$ in $O(m^2n)$, then $B=bA + cA^2$ in $O(m^3)$, and finally $X_{t+1}=a X_t + BX_t$ in $O(m^2n)$. One iteration therefore costs $O(2m^2n + m^3)$, and 5 iterations cost $O(10m^2n+5m^3)=O(m^2n)$. Thus, NS iteration has the exact same asymptotic complexity order as SVD. Why, then, do we say NS iteration is much faster?</p>
+<p>To answer this, we have to look at actual FLOPs and hardware throughput.</p>
+<h2 id="en-flops-vs-flop-s">FLOPs vs. FLOP/s</h2>
+<ul>
+<li><strong>FLOPs</strong> (floating-point operations): the total number of floating-point operations performed.</li>
+<li><strong>FLOP/s</strong> (floating-point operations per second): how many floating-point operations can be executed per second, i.e., computational throughput.</li>
+</ul>
+<p>In a matrix multiplication such as $XX^\top$, computing each output entry requires $n$ multiplications and $n-1$ additions, or $2n-1$ floating-point operations. Across $m^2$ output elements, the total is roughly $2m^2n$ FLOPs.</p>
+<p>More generally, multiplying an $(m\times k)$ matrix by a $(k\times n)$ matrix requires approximately $2mkn$ FLOPs.</p>
+<p>An easily confused distinction is worth emphasizing: <strong>FLOPs measure how much work must be done, whereas FLOP/s measure how fast that work can be executed.</strong></p>
+<p>Accordingly, actual runtime does not simply obey $T \propto \mathrm{FLOPs}$; a better first-order relationship is</p>
+<div class="math-block">$$
+T_{\mathrm{compute}} \approx \frac{\mathrm{FLOPs}}{\mathrm{achieved\ FLOP/s}}.
+$$</div>
+<p>This means an algorithm requiring more FLOPs can still finish in less wall-clock time if those FLOPs execute far more efficiently on hardware.</p>
+<h2 id="en-gemm-and-tensor-cores">GEMM and Tensor Cores</h2>
+<p>Returning to the NS iteration, let</p>
+<div class="math-block">$$
+A=X_tX_t^\top,\qquad B=bA+cA^2,\qquad X_{t+1}=aX_t+BX_t,
+$$</div>
+<p>where the three dominant computations are</p>
+<div class="math-block">$$
+X_tX_t^\top,\qquad A^2,\qquad BX_t.
+$$</div>
+<p>All three share one defining property: <strong>every single one is a matrix multiplication.</strong></p>
+<p>In high-performance computing, general matrix multiplication is referred to as GEMM (General Matrix-Matrix Multiplication).</p>
+<p>GEMM happens to be one of the workloads modern GPUs execute best. On NVIDIA GPUs, large matrix multiplications are tiled into many small matrix multiply-accumulate operations and dispatched to dedicated Tensor Cores.</p>
+<p>Tensor Cores do not change the mathematical complexity of matrix multiplication: $(m\times k)(k\times n)$ still requires roughly $2mkn$ FLOPs. What they change is how many FLOPs can be executed per unit time—namely, FLOP/s.</p>
+<p>That is why matrix multiplications in Tensor-Core-friendly lower-precision formats such as BF16, FP16, and TF32 achieve extraordinarily high throughput.</p>
+<p>Put differently: <strong>Tensor Cores do not reduce how much we compute; they make those computations much cheaper.</strong></p>
+<h2 id="en-why-is-svd-different">Why Is SVD Different?</h2>
+<p>Now look back at SVD. Of course SVD also uses matrix multiplications, and modern numerical linear algebra libraries work hard to structure as much of it as possible into efficient GEMMs. The issue is that SVD is <strong>not only GEMM</strong>. A typical SVD implementation also involves bidiagonalization, Householder transformations, QR iterations, reductions, and norm evaluations.</p>
+<p>Compared with highly regular GEMMs, these operations introduce tighter data dependencies, synchronization barriers, and irregular memory access patterns, making it much harder to saturate the high throughput of Tensor Cores.</p>
+<p>Thus, even though both algorithms may share an asymptotic complexity of $O(m^2n)$, they execute very different hardware workloads:</p>
+<div class="math-block">$$
+\mathrm{NS}: \qquad \mathrm{GEMM} \rightarrow \mathrm{GEMM} \rightarrow \mathrm{GEMM},
+$$</div>
+<p>whereas SVD looks closer to</p>
+<div class="math-block">$$
+\mathrm{SVD}: \qquad \mathrm{GEMM} + \mathrm{reduction} + \mathrm{Householder} + \mathrm{QR} +\cdots.
+$$</div>
+<p>Consequently, even when</p>
+<div class="math-block">$$
+\mathrm{FLOPs}_{\mathrm{NS}} \ge \mathrm{FLOPs}_{\mathrm{SVD}},
+$$</div>
+<p>it is completely possible to observe</p>
+<div class="math-block">$$
+T_{\mathrm{NS}} &lt; T_{\mathrm{SVD}}.
+$$</div>
+<p>What ultimately governs runtime is not FLOPs alone, but <strong>the form in which those FLOPs map onto hardware</strong>.</p>
+<h2 id="en-one-more-quantity-arithmetic-intensity">One More Quantity: Arithmetic Intensity</h2>
+<p>We can push this one step further. When a GPU executes a kernel, it does not only compute—it must also continuously load and store data from device memory.</p>
+<p>Whether an operation suits a GPU therefore also depends on: <strong>for each byte moved from memory, how much computation can we perform?</strong></p>
+<p>This is captured by <strong>arithmetic intensity</strong>:</p>
+<div class="math-block">$$
+I= \frac{\mathrm{FLOPs}}{\mathrm{Bytes\ moved}}.
+$$</div>
+<p>A hallmark of matrix multiplication is high data reuse.</p>
+<p>In</p>
+<div class="math-block">$$
+C=AB,
+$$</div>
+<p>each element of $A$ participates in computing many elements of $C$, and likewise for $B$. A single memory fetch therefore supports a large number of floating-point operations.</p>
+<p>This gives GEMM a high arithmetic intensity, making it naturally <strong>compute-bound</strong>—limited primarily by GPU compute throughput rather than memory bandwidth.</p>
+<p>By contrast, most element-wise operations perform only a handful of operations per loaded element, making them <strong>memory-bound</strong>.</p>
+<p>A rough yet very useful performance model is</p>
+<div class="math-block">$$
+T \approx \max \left( \frac{\mathrm{FLOPs}}{\mathrm{compute\ throughput}}, \frac{\mathrm{memory\ traffic}}{\mathrm{memory\ bandwidth}} \right).
+$$</div>
+<p>This is already the core intuition of the classic Roofline Model.</p>
+<h2 id="en-from-asymptotic-complexity-to-real-world-speed">From Asymptotic Complexity to Real-World Speed</h2>
+<p>Returning to the original question: why does practical training prefer NS over SVD despite their comparable asymptotic complexity? The answer is not simply that &quot;NS has lower computational complexity&quot;—in fact, that statement is often false.</p>
+<p>A more accurate explanation is:</p>
+<blockquote>
+<p><strong>NS turns approximate polar decomposition into a small sequence of regular GEMMs. Even when its FLOP count is no lower, those FLOPs align cleanly with modern GPUs and Tensor Cores, achieving far higher real hardware throughput than general numerical linear algebra routines.</strong></p>
+</blockquote>
+<p>We should therefore distinguish at least four distinct layers:</p>
+<div class="math-block">$$
+\text{Big-O complexity} \rightarrow \text{FLOP count} \rightarrow \text{hardware efficiency} \rightarrow \text{wall-clock time}
+$$</div>
+<ul>
+<li><strong>Big-O</strong> tells us how computation scales with problem size;</li>
+<li><strong>FLOPs</strong> tell us how many floating-point operations are actually required;</li>
+<li><strong>Hardware efficiency</strong> tells us how effectively those operations utilize the hardware;</li>
+<li><strong>Wall-clock time</strong> is what finally tells us <strong>how fast the algorithm actually runs</strong>.</li>
+</ul>
+<p>This also connects to a realization I have increasingly come to appreciate: <strong>theory tells us what we ought to compute; hardware determines how we should best compute it.</strong> Many ideas that fell quiet in the past for being &quot;computationally expensive&quot; did not necessarily lose their mathematical value—sometimes the hardware of that era simply lacked a sufficiently cheap way to realize them.</p>
+<p>Once hardware, numerical formats, and computational primitives evolve, mathematical ideas from a decade ago can resurface in new forms and return to the mainstream.</p>
+<p>(So when can academic archaeology get a top-venue paper accepted? Still hoping!)</p>
+
+      </div>
+
+      <div class="prose lang-pane" data-lang="zh" hidden>
+<p>笔者最近考古几篇前 LLM 时代的文章，发现一个有意思的点：很多当前所谓“新方法”，最核心的点其实在几年前就已经被人研究过，但是之所以到如今才大放异彩，原因颇多，但其中一个必然是硬件导致的高效计算与理论计算之间产生的 gap。举一个例子：SVD 分解。它是很多经典方法分析的一个工具，但因为计算复杂度是 $O(mn^2)$，导致很多人诟病在高性能计算中几乎无法频繁使用，因此即便有基于 SVD 分解的方法，它也在 deep learning 的飞速发展中被淹没了。</p>
+<p>接着举笔者熟悉的 Muon 中的 NS 迭代，它的作用是近似计算 $(XX^\top)^{-1/2}X$，其核心在于近似计算 $(XX^\top)^{-1/2}$，惯用办法就是采用多项式拟合，即</p>
+<div class="math-block">$$
+(XX^\top)^{-1/2} \approx a I + b XX^\top + c (XX^\top)^2
+$$</div>
+<p>那么我们就可以通过迭代法的办法得到：</p>
+<div class="math-block">$$
+X_{t+1} := \left[a I + b X_tX_t^\top + c (X_tX_t^\top)^2\right]X_t = aX_t + bX_tX_t^\top X_t + c(X_tX_t^\top)^2X_t \approx (X_tX_t^\top)^{-1/2}X_t
+$$</div>
+<p>这本质上是在做奇异值的多项式拟合，即：</p>
+<div class="math-block">$$
+X_{t+1} = U(a\Sigma_t + b \Sigma_t^3 + c \Sigma_t^5) V^\top
+$$</div>
+<p>通过选择合适的系数，可以反复压缩奇异值的动态范围，使 $\Sigma_t$ 快速接近 $I$，或者更准确地说，使其奇异值集中到 $1$ 附近的窄区间。经典 NS 追求收敛至 $1$，而 Muon 使用的 aggressive quintic 系数更强调有限步内的快速谱压缩。</p>
+<p>那么可以看到这里面本质上都是在做矩阵乘法，在实际的硬件计算中均为 GEMM。接着按照一般 NS 迭代的 5 步分析，整个计算复杂度是这样的：不失一般性，我们假设 $X\in \mathbb{R}^{m\times n}$ 且 $m \le n$。</p>
+<p>实际计算中，我们先算 $A=X_tX_t^\top : O(m^2n)$，然后算 $B=bA + cA^2: O(m^3)$，最后 $X_{t+1}=a X_t + BX_t: O(m^2n)$，因此一步迭代的计算复杂度是 $O(2m^2n + m^3)$，5 步迭代的计算复杂度是 $O(10m^2n+5m^3)=O(m^2n)$。因此 NS 迭代的计算复杂度与 SVD 分解其实是同阶的，但是为什么我们说 NS 迭代更快呢？</p>
+<p>这就要考虑实际的 FLOPs 计算了。</p>
+<h2 id="zh-flops-与-flop-s">FLOPs 与 FLOP/s</h2>
+<ul>
+<li><strong>FLOPs</strong>：floating-point operations，表示“总共做了多少次浮点运算”。</li>
+<li><strong>FLOP/s</strong>：floating-point operations per second，表示“每秒能做多少次浮点运算”，也就是计算吞吐率。</li>
+</ul>
+<p>在矩阵乘法中，例如 $XX^\top$，本质上为了计算一个元素做了 $n$ 次乘法和 $n-1$ 次加法。因此每个元素做了 $2n-1$ 次浮点运算，一共有 $m^2$ 个元素，因此 FLOPs 大约是 $2m^2n$。</p>
+<p>也就是说，$(m\times k)(k\times n)$ 的矩阵乘法浮点计算次数大约是 $2mkn$。</p>
+<p>这里需要强调一个容易混淆的问题：<strong>FLOPs 描述的是“需要算多少”，而 FLOP/s 描述的是“这些计算能以多快的速度被执行”。</strong></p>
+<p>因此实际运行时间并不简单满足 $T\propto \mathrm{FLOPs}$，更合理的粗略关系是</p>
+<div class="math-block">$$
+T_{\mathrm{compute}} \approx \frac{\mathrm{FLOPs}}{\mathrm{achieved\ FLOP/s}}.
+$$</div>
+<p>这意味着，一个算法即使需要更多 FLOPs，只要这些 FLOPs 能够被硬件更高效地执行，最终的 wall-clock time 反而可能更短。</p>
+<h2 id="zh-gemm-与-tensor-core">GEMM 与 Tensor Core</h2>
+<p>这就回到了 NS 迭代。令</p>
+<div class="math-block">$$
+A=X_tX_t^\top,\qquad B=bA+cA^2,\qquad X_{t+1}=aX_t+BX_t,
+$$</div>
+<p>其中最主要的三次计算分别是</p>
+<div class="math-block">$$
+X_tX_t^\top,\qquad A^2,\qquad BX_t.
+$$</div>
+<p>它们有一个共同特点：<strong>全部都是矩阵乘法</strong>。</p>
+<p>在高性能计算中，这类一般矩阵乘法通常被称为 GEMM，即 General Matrix-Matrix Multiplication。</p>
+<p>而 GEMM 恰好是现代 GPU 最擅长的计算之一。以 NVIDIA GPU 为例，大规模矩阵乘法可以被拆成大量小规模 matrix multiply-accumulate，并交给专门的 Tensor Core 执行。</p>
+<p>因此 Tensor Core 并没有改变矩阵乘法的数学复杂度：$(m\times k)(k\times n)$ 依然需要大约 $2mkn$ FLOPs。它改变的是另一件事：单位时间内可以执行多少 FLOPs，也就是 FLOP/s。</p>
+<p>这也是为什么在 BF16、FP16、TF32 等适合 Tensor Core 的低精度格式下，矩阵乘法能够获得极高的实际吞吐。</p>
+<p>换句话说：<strong>Tensor Core 没有让我们少算，而是让这些计算变便宜了。</strong></p>
+<h2 id="zh-为什么-svd-不一样">为什么 SVD 不一样？</h2>
+<p>这时候再回头看 SVD。SVD 当然也会使用矩阵乘法，而且现代数值线性代数库也会尽可能把其中的计算组织成高效的 GEMM。但问题在于，SVD <strong>并不只有 GEMM</strong>。一个典型的 SVD 实现还可能包含 bidiagonalization、Householder transformation、QR iteration、reduction、norm 等操作。</p>
+<p>与高度规则的 GEMM 相比，这些计算通常存在更强的数据依赖、同步以及内存访问开销，也没有那么容易充分利用 Tensor Core 的高吞吐能力。</p>
+<p>所以两种算法虽然在渐近复杂度上可能都是 $O(m^2n)$，但它们实际执行的是两种非常不同的 workload：</p>
+<div class="math-block">$$
+\mathrm{NS}: \qquad \mathrm{GEMM} \rightarrow \mathrm{GEMM} \rightarrow \mathrm{GEMM},
+$$</div>
+<p>而 SVD 更接近</p>
+<div class="math-block">$$
+\mathrm{SVD}: \qquad \mathrm{GEMM} + \mathrm{reduction} + \mathrm{Householder} + \mathrm{QR} +\cdots.
+$$</div>
+<p>因此，即使</p>
+<div class="math-block">$$
+\mathrm{FLOPs}_{\mathrm{NS}} \ge \mathrm{FLOPs}_{\mathrm{SVD}},
+$$</div>
+<p>也完全可能出现</p>
+<div class="math-block">$$
+T_{\mathrm{NS}} &lt; T_{\mathrm{SVD}}.
+$$</div>
+<p>真正决定运行时间的并不是 FLOPs 一个量，而是这些 FLOPs <strong>以什么形式映射到硬件上</strong>。</p>
+<h2 id="zh-还差一个量-arithmetic-intensity">还差一个量：Arithmetic Intensity</h2>
+<p>这里还可以再往前一步。GPU 执行计算时，不只有“算”这个过程，还需要不断从显存中读取数据。</p>
+<p>因此一个计算是否适合 GPU，还取决于：<strong>读一次数据之后，能够做多少计算？</strong></p>
+<p>一个常用的量是 arithmetic intensity：</p>
+<div class="math-block">$$
+I= \frac{\mathrm{FLOPs}}{\mathrm{Bytes\ moved}}.
+$$</div>
+<p>矩阵乘法的一个重要特点，就是数据复用率很高。</p>
+<p>例如在</p>
+<div class="math-block">$$
+C=AB
+$$</div>
+<p>中，$A$ 中的一个元素通常会参与多个输出元素的计算，$B$ 中的元素也是如此。因此一次数据读取可以对应大量浮点运算。</p>
+<p>这使得 GEMM 往往具有较高的 arithmetic intensity，更容易成为 <strong>compute-bound</strong> 的任务，即主要受 GPU 算力限制，而不是显存带宽限制。</p>
+<p>与之相反，大量 element-wise 操作往往每读取一个数据只进行很少几次运算，因此更容易成为 <strong>memory-bound</strong> 的任务。</p>
+<p>一个非常粗糙但有用的模型是</p>
+<div class="math-block">$$
+T \approx \max \left( \frac{\mathrm{FLOPs}}{\mathrm{compute\ throughput}}, \frac{\mathrm{memory\ traffic}}{\mathrm{memory\ bandwidth}} \right).
+$$</div>
+<p>这实际上已经开始进入经典 Roofline Model 的思想。</p>
+<h2 id="zh-从复杂度到真实计算">从复杂度到真实计算</h2>
+<p>所以再回到最开始的问题：为什么 NS 与 SVD 明明具有相近的渐近计算复杂度，实际训练中却更偏爱 NS？答案并不是简单的“NS 的计算复杂度更低”。事实上，这句话很多时候并不成立。</p>
+<p>更准确的说法是：</p>
+<blockquote>
+<p><strong>NS 将 polar decomposition 的近似计算转化成了少量规则的 GEMM。即使其 FLOP count 并不更低，这些 FLOPs 却非常适合现代 GPU 和 Tensor Core，因此能够获得远高于一般数值线性代数操作的实际硬件吞吐。</strong></p>
+</blockquote>
+<p>所以我们至少需要区分四个不同层面的概念：</p>
+<div class="math-block">$$
+\text{Big-O complexity} \rightarrow \text{FLOP count} \rightarrow \text{hardware efficiency} \rightarrow \text{wall-clock time}
+$$</div>
+<ul>
+<li>Big-O 告诉我们计算量如何随着问题规模增长；</li>
+<li>FLOPs 告诉我们实际需要进行多少浮点运算；</li>
+<li>hardware efficiency 告诉我们这些运算能够多充分地利用硬件；</li>
+<li>最终的 wall-clock time 才告诉我们：<strong>这个算法实际上跑得有多快。</strong></li>
+</ul>
+<p>这也是笔者最近逐渐意识到的一点：<strong>理论告诉我们应该算什么，硬件决定我们最好怎样算</strong>。很多过去因为“计算昂贵”而沉寂的方法，并不一定是数学思想本身失去了价值。有时只是当年的硬件还没有找到一种足够便宜的方式去实现它。</p>
+<p>而当硬件、数值表示和计算 primitive 发生变化后，一些十年前就已经存在的数学思想，也完全可能以新的形式重新成为主流。</p>
+<p>（所以什么时候学术考古可以发一篇 A，期待 ing）</p>
+
+      </div>
+
+      <nav class="article-nav" aria-label="Post navigation">
+        <a href="../" data-lang-link data-en="← All posts" data-zh="← 返回全部文章">← All posts</a>
+        <div class="article-pager"><a href="../2026-09-01-variance-reduction-nesterov/" data-lang-link data-en="← Newer: Variance Reduction? Nesterov Acceleration!" data-zh="← 较新：方差缩减？Nesterov 加速！">← Newer: Variance Reduction? Nesterov Acceleration!</a><a href="../2025-12-16-adam-loss-spike/" data-lang-link data-en="Older: Loss Spikes in Adam: Step-Size Amplification After Gradient Decay →" data-zh="较早：Loss Spike：当梯度持续减小时的 Adam 步长放大 →">Older: Loss Spikes in Adam: Step-Size Amplification After Gradient Decay →</a></div>
+      </nav>
+    </article>
+  </main>
+
+  <footer class="footer">
+    <span data-en="Da Chang · Shenzhen Institute of Advanced Technology, Chinese Academy of Sciences" data-zh="昌达 · 中国科学院深圳先进技术研究院">Da Chang · Shenzhen Institute of Advanced Technology, Chinese Academy of Sciences</span>
+    <a href="../../" data-lang-link data-en="← Academic Homepage" data-zh="← 返回个人主页">← Academic Homepage</a>
+  </footer>
+
+<script src="../assets/blog.js"></script>
+</body>
+</html>

@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Core Distinctions Between Triton and CUDA C++ — Da Chang</title>
+<meta name="description" content="Comparing Triton and CUDA C++ across programming abstraction, thread mapping, and hardware control, and unpacking the three hierarchies (data, execution, hardware) through a 4096×4096 matrix multiplication." />
+<link rel="canonical" href="https://maechd.github.io/blog/2026-10-28-triton-vs-cuda-cpp/" />
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23FAF9F5'/%3E%3Crect x='2' y='2' width='60' height='60' rx='10' fill='none' stroke='%23215963' stroke-opacity='0.28' stroke-width='2'/%3E%3Ctext x='32' y='44' text-anchor='middle' font-family='Georgia,serif' font-size='36' font-weight='600' fill='%23215963'%3ED%3C/text%3E%3C/svg%3E" />
+<script>
+  if (new URLSearchParams(window.location.search).get("lang") === "zh") {
+    document.documentElement.classList.add("lang-pending");
+  }
+</script>
+<noscript><style>html.lang-pending body { visibility: visible !important; }</style></noscript>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.21/dist/katex.min.css" crossorigin="anonymous" />
+<link rel="stylesheet" href="../assets/blog.css" />
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.21/dist/katex.min.js" crossorigin="anonymous"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.21/dist/contrib/auto-render.min.js" crossorigin="anonymous"></script>
+</head>
+<body data-page-type="post" data-blog-base="../" data-home-href="../../" data-title-en="Core Distinctions Between Triton and CUDA C++ — Da Chang" data-title-zh="Triton 与 CUDA C++ 的核心区别 — 昌达 (Da Chang)">
+
+  <aside>
+    <div class="aside-inner">
+      <a class="author-card" href="../../" data-lang-link>
+        <div class="author-avatar">
+          <img src="../../img/me_v2.jpg" alt="Da Chang" />
+        </div>
+        <div class="author-name" data-en="Da Chang<small>昌达</small>" data-zh="昌 达<small>Da Chang</small>">Da Chang<small>昌达</small></div>
+      </a>
+
+      <div class="sidebar-section desktop-only">
+        <h2 class="sidebar-title" data-en="On this page" data-zh="本页目录">On this page</h2>
+        <div class="toc-list lang-pane desktop-toc" data-lang="en"><a href="#en-1-core-distinctions-between-triton-and-cuda-c">1. Core Distinctions Between Triton and CUDA C++</a>
+<a href="#en-2-three-hierarchies-from-coarse-to-fine">2. Three Hierarchies: From Coarse to Fine</a>
+<a href="#en-3-making-the-hierarchies-concrete-with-matmul">3. Making the Hierarchies Concrete with MatMul</a></div>
+        <div class="toc-list lang-pane desktop-toc" data-lang="zh" hidden><a href="#zh-1-triton-与-cuda-c-的核心区别">1. Triton 与 CUDA C++ 的核心区别</a>
+<a href="#zh-2-三种层级-从大到小">2. 三种层级：从大到小</a>
+<a href="#zh-3-用一个矩阵乘法理解这些层级">3. 用一个矩阵乘法理解这些层级</a></div>
+      </div>
+    </div>
+  </aside>
+
+  <main>
+    <nav class="top-nav" aria-label="Blog navigation">
+      <a href="../../" data-lang-link data-en="Home" data-zh="主页">Home</a>
+      <a href="../" data-lang-link data-en="Blog" data-zh="博客">Blog</a>
+      <button type="button" class="search-trigger" id="searchTrigger" aria-expanded="false" aria-controls="searchPanel" data-en="Search" data-zh="搜索">Search</button>
+      <div class="lang-switch" id="langSwitch" role="group" aria-label="Language">
+        <button type="button" data-set-lang="en" aria-pressed="true">EN</button>
+        <button type="button" data-set-lang="zh" aria-pressed="false">中文</button>
+      </div>
+    </nav>
+
+    <div class="search-panel" id="searchPanel" hidden>
+      <div class="search-input-wrap">
+        <input type="search" class="search-input" id="searchInput" autocomplete="off" placeholder="Search posts by title, topic, or keywords…" aria-label="Search blog posts" />
+      </div>
+      <p class="search-empty" id="searchEmpty" hidden></p>
+      <ul class="search-results" id="searchResults"></ul>
+    </div>
+
+    <article class="article-wrap">
+      <div class="byline">
+        <a class="byline-cat" href="../#systems" data-lang-link data-en="Systems &amp; Kernels" data-zh="系统与算子">Systems &amp; Kernels</a>
+        <span aria-hidden="true">·</span>
+        <time datetime="2026-10-28">2026-10-28</time>
+        <span aria-hidden="true">·</span>
+        <span data-en="3 min read" data-zh="约 3 分钟阅读">3 min read</span>
+      </div>
+
+      <h1 class="article-title" data-en="Core Distinctions Between Triton and CUDA C++" data-zh="Triton 与 CUDA C++ 的核心区别">Core Distinctions Between Triton and CUDA C++</h1>
+
+      <details class="mobile-toc">
+        <summary data-en="On this page" data-zh="本页目录">On this page</summary>
+        <div class="toc-list lang-pane mobile-toc-list" data-lang="en"><a href="#en-1-core-distinctions-between-triton-and-cuda-c">1. Core Distinctions Between Triton and CUDA C++</a>
+<a href="#en-2-three-hierarchies-from-coarse-to-fine">2. Three Hierarchies: From Coarse to Fine</a>
+<a href="#en-3-making-the-hierarchies-concrete-with-matmul">3. Making the Hierarchies Concrete with MatMul</a></div>
+        <div class="toc-list lang-pane mobile-toc-list" data-lang="zh" hidden><a href="#zh-1-triton-与-cuda-c-的核心区别">1. Triton 与 CUDA C++ 的核心区别</a>
+<a href="#zh-2-三种层级-从大到小">2. 三种层级：从大到小</a>
+<a href="#zh-3-用一个矩阵乘法理解这些层级">3. 用一个矩阵乘法理解这些层级</a></div>
+      </details>
+
+      <div class="prose lang-pane" data-lang="en">
+<h2 id="en-1-core-distinctions-between-triton-and-cuda-c">1. Core Distinctions Between Triton and CUDA C++</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Dimension</th>
+<th>Triton</th>
+<th>CUDA C++</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Language</td>
+<td>Python + Triton DSL</td>
+<td>C++ + CUDA extensions</td>
+</tr>
+<tr>
+<td>Programming abstraction</td>
+<td>Block / Tile level</td>
+<td>Thread / Warp / Block level</td>
+</tr>
+<tr>
+<td>Thread mapping</td>
+<td>Largely handled by the compiler</td>
+<td>Explicit thread organization and collaboration</td>
+</tr>
+<tr>
+<td>Register management</td>
+<td>Compiler-driven</td>
+<td>Finer control via code structure and compiler flags</td>
+</tr>
+<tr>
+<td>Shared Memory</td>
+<td>High-level abstraction &amp; compiler-managed (with explicit options)</td>
+<td>Direct control over allocation, layout, and synchronization</td>
+</tr>
+<tr>
+<td>Warp collaboration</td>
+<td>Mostly via high-level ops and layout abstractions</td>
+<td>Direct Warp Intrinsics</td>
+</tr>
+<tr>
+<td>Hardware-specific instructions</td>
+<td>Constrained by Triton backend support</td>
+<td>Full access to low-level hardware &amp; toolchain intrinsics</td>
+</tr>
+<tr>
+<td>Development &amp; iteration</td>
+<td>Generally faster</td>
+<td>Typically higher engineering effort</td>
+</tr>
+<tr>
+<td>Debugging complexity</td>
+<td>Relatively lower</td>
+<td>Relatively higher</td>
+</tr>
+<tr>
+<td>Performance ceiling</td>
+<td>Often already near peak for simple kernels</td>
+<td>Greater headroom for complex hardware optimizations</td>
+</tr>
+<tr>
+<td>Cross-device portability</td>
+<td>Depends on Triton backend</td>
+<td>Depends on CUDA-compatible toolchains and target architecture</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="en-2-three-hierarchies-from-coarse-to-fine">2. Three Hierarchies: From Coarse to Fine</h2>
+<p>In GPU / PPU programming, abstractions can be viewed along three dimensions from coarse to fine: <strong>data granularity</strong>, <strong>parallel execution granularity</strong>, and <strong>hardware granularity</strong>. They correspond to one another without being strictly identical layers.</p>
+<p><img src="assets/three-hierarchies-en.png" alt="Three hierarchies of GPU programming: Data, Execution, and Hardware" /></p>
+<p>The two most important chains are:</p>
+<div class="math-block">$$
+\underbrace{\text{Tensor} \rightarrow \text{Tile} \rightarrow \text{Vector} \rightarrow \text{Element}}_{\text{What data is operated on}}
+$$</div>
+<div class="math-block">$$
+\underbrace{\text{Grid} \rightarrow \text{Block} \rightarrow \text{Warp} \rightarrow \text{Thread}}_{\text{Who performs the computation}}
+$$</div>
+<p><strong>Triton primarily programs at the Tile level, whereas CUDA C++ traditionally programs at the Thread level.</strong> Still, CUDA C++ can explicitly structure tiles, and modern Triton also exposes finer-grained layout controls.</p>
+<h2 id="en-3-making-the-hierarchies-concrete-with-matmul">3. Making the Hierarchies Concrete with MatMul</h2>
+<p>Consider computing:</p>
+<div class="math-block">$$
+C=AB,\qquad A,B\in\mathbb{R}^{4096\times 4096}.
+$$</div>
+<p>Data granularity breaks down as follows:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Level</th>
+<th>Example</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Tensor</td>
+<td>$4096\times 4096$</td>
+<td>Full matrix</td>
+</tr>
+<tr>
+<td>Tile</td>
+<td>$128\times 64$</td>
+<td>Output matrix block processed together</td>
+</tr>
+<tr>
+<td>Subtile</td>
+<td>$32\times 32$</td>
+<td>Finer partition within a tile</td>
+</tr>
+<tr>
+<td>Vector</td>
+<td>4 or 8 elements</td>
+<td>Contiguous or logically grouped elements</td>
+</tr>
+<tr>
+<td>Element</td>
+<td>One FP32</td>
+<td>Single scalar value</td>
+</tr>
+</tbody>
+</table></div>
+<p>Using CUDA C++, we can assign one Thread Block to each output tile:</p>
+<ul>
+<li><strong>One Grid</strong>: $32\times 64=2048$ blocks in total;</li>
+<li><strong>One Block</strong>: e.g., 256 threads;</li>
+<li><strong>One Warp</strong>: fixed at 32 threads in NVIDIA CUDA, giving 8 warps per block;</li>
+<li><strong>One Thread</strong>: handles loading, computing, and storing a subset of elements (often multiple elements per thread).</li>
+</ul>
+<blockquote>
+<p>Note: The 32-thread warp width is an NVIDIA CUDA convention; one should not assume other accelerators (such as T-Head PPU) share the exact same physical execution width without verifying their SDK.</p>
+</blockquote>
+<p>For studying DeepGEMM, FuseMuon, and PPU kernel optimization, the central relationship to internalize is:</p>
+<div class="math-block">$$
+\text{Tile (how data is partitioned)} \longrightarrow \text{Warp/Thread (who computes)} \longrightarrow \text{Memory (where data resides)}
+$$</div>
+<p>For the exact same $128\times 64$ tile, you can:</p>
+<ul>
+<li>assign different numbers of warps;</li>
+<li>partition subtiles across threads differently;</li>
+<li>keep intermediate values in Shared Memory vs. Registers;</li>
+<li>reorder memory accesses to increase data reuse and cut memory traffic.</li>
+</ul>
+<p>These distinct mapping strategies compute the exact same math yet achieve very different runtimes. <strong>Tiles are the key bridge between high-level math and hardware execution</strong>, and the main advantage of CUDA C++ over traditional Triton is finer-grained control over that mapping.</p>
+
+      </div>
+
+      <div class="prose lang-pane" data-lang="zh" hidden>
+<h2 id="zh-1-triton-与-cuda-c-的核心区别">1. Triton 与 CUDA C++ 的核心区别</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>维度</th>
+<th>Triton</th>
+<th>CUDA C++</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>编程语言</td>
+<td>Python + Triton DSL</td>
+<td>C++ + CUDA 扩展</td>
+</tr>
+<tr>
+<td>编程抽象</td>
+<td>Block / Tile 级</td>
+<td>Thread / Warp / Block 级</td>
+</tr>
+<tr>
+<td>线程映射</td>
+<td>大部分交给编译器</td>
+<td>可显式组织线程及协作</td>
+</tr>
+<tr>
+<td>寄存器管理</td>
+<td>编译器主导</td>
+<td>可通过代码与编译选项更细致地影响</td>
+</tr>
+<tr>
+<td>Shared Memory</td>
+<td>高层抽象与编译器管理，也支持显式控制</td>
+<td>可直接控制分配、布局与同步</td>
+</tr>
+<tr>
+<td>Warp 协作</td>
+<td>主要通过高层操作及布局抽象</td>
+<td>可使用 Warp Intrinsics</td>
+</tr>
+<tr>
+<td>硬件专用指令</td>
+<td>受 Triton 后端支持范围限制</td>
+<td>可使用硬件及工具链支持的低级接口</td>
+</tr>
+<tr>
+<td>开发与迭代</td>
+<td>通常更快</td>
+<td>通常需要更多工程工作</td>
+</tr>
+<tr>
+<td>调试复杂度</td>
+<td>相对较低</td>
+<td>相对较高</td>
+</tr>
+<tr>
+<td>性能上限</td>
+<td>简单算子常常已经很高</td>
+<td>复杂硬件优化通常具有更大的可控空间</td>
+</tr>
+<tr>
+<td>跨设备迁移</td>
+<td>依赖 Triton 后端</td>
+<td>依赖 CUDA 兼容工具链和目标架构</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="zh-2-三种层级-从大到小">2. 三种层级：从大到小</h2>
+<p>在 GPU / PPU 编程中，编程抽象从大到小可以沿着三个维度理解：<strong>数据粒度、并行执行粒度、硬件粒度</strong>。它们相互对应，但不是完全相同的层级。</p>
+<p><img src="assets/three-hierarchies-zh.png" alt="数据、执行与硬件三种层级示意图" /></p>
+<p>其中最重要的两条链是：</p>
+<div class="math-block">$$
+\underbrace{\text{Tensor} \rightarrow \text{Tile} \rightarrow \text{Vector} \rightarrow \text{Element}}_{\text{操作什么数据}}
+$$</div>
+<div class="math-block">$$
+\underbrace{\text{Grid} \rightarrow \text{Block} \rightarrow \text{Warp} \rightarrow \text{Thread}}_{\text{谁来执行计算}}
+$$</div>
+<p><strong>Triton 主要以 Tile 作为编程对象，CUDA C++ 传统上主要以 Thread 作为编程对象。</strong> 但 CUDA C++ 同样能显式组织 Tile，现代 Triton 也能控制部分更细的执行布局。</p>
+<h2 id="zh-3-用一个矩阵乘法理解这些层级">3. 用一个矩阵乘法理解这些层级</h2>
+<p>假设要计算：</p>
+<div class="math-block">$$
+C=AB,\qquad A,B\in\mathbb{R}^{4096\times 4096}.
+$$</div>
+<p>可以按下面的方式划分数据层级：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>层级</th>
+<th>具体例子</th>
+<th>含义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Tensor</td>
+<td>$4096\times 4096$</td>
+<td>完整矩阵</td>
+</tr>
+<tr>
+<td>Tile</td>
+<td>$128\times 64$</td>
+<td>一次处理的输出矩阵块</td>
+</tr>
+<tr>
+<td>Subtile</td>
+<td>$32\times 32$</td>
+<td>Tile 内进一步划分的矩阵块</td>
+</tr>
+<tr>
+<td>Vector</td>
+<td>4 或 8 个元素</td>
+<td>一组连续或逻辑组织的数据</td>
+</tr>
+<tr>
+<td>Element</td>
+<td>一个 FP32</td>
+<td>单个标量值</td>
+</tr>
+</tbody>
+</table></div>
+<p>假设使用 CUDA C++，还可以为每个输出 Tile 分配一个 Thread Block：</p>
+<ul>
+<li><strong>一个 Grid</strong>：共 $32\times 64=2048$ 个 Block；</li>
+<li><strong>一个 Block</strong>：例如 256 个 Thread；</li>
+<li><strong>一个 Warp</strong>：NVIDIA CUDA 中固定为 32 个 Thread，因此每个 Block 有 8 个 Warp；</li>
+<li><strong>一个 Thread</strong>：负责部分数据的加载、计算和写回，可能操作多个 Element。</li>
+</ul>
+<blockquote>
+<p>注：这里的 Warp 32 线程是 NVIDIA CUDA 的规定，不能在尚未核实 SDK 的情况下假定平头哥 PPU 使用完全相同的物理执行宽度。</p>
+</blockquote>
+<p>如果目标是学习 DeepGEMM、FuseMuon 和 PPU Kernel 优化，最关键的是理解三个概念之间的关系：</p>
+<div class="math-block">$$
+\text{Tile（数据怎么切）} \longrightarrow \text{Warp/Thread（谁来计算）} \longrightarrow \text{Memory（数据放在哪里）}
+$$</div>
+<p>例如同样一个 $128\times 64$ Tile：</p>
+<ul>
+<li>可以使用不同数量的 Warp 处理；</li>
+<li>可以让不同 Thread 负责不同的子块；</li>
+<li>可以将中间数据放在 Shared Memory 或 Register；</li>
+<li>可以调整访存顺序，增加数据复用并减少内存访问。</li>
+</ul>
+<p>这些不同的映射策略可能实现完全相同的数学计算，却获得截然不同的执行速度。因此，<strong>Tile 是连接高层数学运算与底层硬件执行的关键抽象</strong>，而 CUDA C++ 相比传统 Triton 编程方式的主要价值，就是允许开发者更细致地控制这种映射。</p>
+
+      </div>
+
+      <nav class="article-nav" aria-label="Post navigation">
+        <a href="../" data-lang-link data-en="← All posts" data-zh="← 返回全部文章">← All posts</a>
+        <div class="article-pager"><a href="../2026-10-31-gpu-kernel-optimization/" data-lang-link data-en="← Newer: GPU Optimization: Four Abstraction Layers and Two Optimization Paths" data-zh="← 较新：GPU 算子优化：四层抽象与两类路径">← Newer: GPU Optimization: Four Abstraction Layers and Two Optimization Paths</a><a href="../2026-10-25-on-research-taste/" data-lang-link data-en="Older: [Curated Reading] On Research Taste →" data-zh="较早：【摘录】浅谈科研审美 →">Older: [Curated Reading] On Research Taste →</a></div>
+      </nav>
+    </article>
+  </main>
+
+  <footer class="footer">
+    <span data-en="Da Chang · Shenzhen Institute of Advanced Technology, Chinese Academy of Sciences" data-zh="昌达 · 中国科学院深圳先进技术研究院">Da Chang · Shenzhen Institute of Advanced Technology, Chinese Academy of Sciences</span>
+    <a href="../../" data-lang-link data-en="← Academic Homepage" data-zh="← 返回个人主页">← Academic Homepage</a>
+  </footer>
+
+<script src="../assets/blog.js"></script>
+</body>
+</html>

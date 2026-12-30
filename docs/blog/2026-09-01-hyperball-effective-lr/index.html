@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Reflections on Hyperball Optimization — Da Chang</title>
+<meta name="description" content="Comparing norm control in MuonWD vs. Hyperball (MuonH), deriving the per-step angular motion and small-angle angular effective learning rate, and connecting them to ELR collapse." />
+<link rel="canonical" href="https://maechd.github.io/blog/2026-09-01-hyperball-effective-lr/" />
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23FAF9F5'/%3E%3Crect x='2' y='2' width='60' height='60' rx='10' fill='none' stroke='%23215963' stroke-opacity='0.28' stroke-width='2'/%3E%3Ctext x='32' y='44' text-anchor='middle' font-family='Georgia,serif' font-size='36' font-weight='600' fill='%23215963'%3ED%3C/text%3E%3C/svg%3E" />
+<script>
+  if (new URLSearchParams(window.location.search).get("lang") === "zh") {
+    document.documentElement.classList.add("lang-pending");
+  }
+</script>
+<noscript><style>html.lang-pending body { visibility: visible !important; }</style></noscript>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.21/dist/katex.min.css" crossorigin="anonymous" />
+<link rel="stylesheet" href="../assets/blog.css" />
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.21/dist/katex.min.js" crossorigin="anonymous"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.21/dist/contrib/auto-render.min.js" crossorigin="anonymous"></script>
+</head>
+<body data-page-type="post" data-blog-base="../" data-home-href="../../" data-title-en="Reflections on Hyperball Optimization — Da Chang" data-title-zh="Hyperball 引发的思考 — 昌达 (Da Chang)">
+
+  <aside>
+    <div class="aside-inner">
+      <a class="author-card" href="../../" data-lang-link>
+        <div class="author-avatar">
+          <img src="../../img/me_v2.jpg" alt="Da Chang" />
+        </div>
+        <div class="author-name" data-en="Da Chang<small>昌达</small>" data-zh="昌 达<small>Da Chang</small>">Da Chang<small>昌达</small></div>
+      </a>
+
+      <div class="sidebar-section desktop-only">
+        <h2 class="sidebar-title" data-en="On this page" data-zh="本页目录">On this page</h2>
+        <div class="toc-list lang-pane desktop-toc" data-lang="en"><a href="#en-why-constrain-both-update-norm-and-parameter-norm">Why Constrain Both Update Norm and Parameter Norm?</a>
+<a href="#en-angular-motion-and-effective-learning-rate">Angular Motion and Effective Learning Rate</a>
+<a href="#en-from-hyperball-to-elr-collapse">From Hyperball to ELR Collapse</a>
+<a href="#en-references">References</a></div>
+        <div class="toc-list lang-pane desktop-toc" data-lang="zh" hidden><a href="#zh-为什么同时约束-update-norm-与-parameter-norm">为什么同时约束 Update Norm 与 Parameter Norm？</a>
+<a href="#zh-角度步长与-effective-learning-rate">角度步长与 Effective Learning Rate</a>
+<a href="#zh-从-hyperball-到-elr-collapse">从 Hyperball 到 ELR Collapse</a>
+<a href="#zh-参考文献">参考文献</a></div>
+      </div>
+    </div>
+  </aside>
+
+  <main>
+    <nav class="top-nav" aria-label="Blog navigation">
+      <a href="../../" data-lang-link data-en="Home" data-zh="主页">Home</a>
+      <a href="../" data-lang-link data-en="Blog" data-zh="博客">Blog</a>
+      <button type="button" class="search-trigger" id="searchTrigger" aria-expanded="false" aria-controls="searchPanel" data-en="Search" data-zh="搜索">Search</button>
+      <div class="lang-switch" id="langSwitch" role="group" aria-label="Language">
+        <button type="button" data-set-lang="en" aria-pressed="true">EN</button>
+        <button type="button" data-set-lang="zh" aria-pressed="false">中文</button>
+      </div>
+    </nav>
+
+    <div class="search-panel" id="searchPanel" hidden>
+      <div class="search-input-wrap">
+        <input type="search" class="search-input" id="searchInput" autocomplete="off" placeholder="Search posts by title, topic, or keywords…" aria-label="Search blog posts" />
+      </div>
+      <p class="search-empty" id="searchEmpty" hidden></p>
+      <ul class="search-results" id="searchResults"></ul>
+    </div>
+
+    <article class="article-wrap">
+      <div class="byline">
+        <a class="byline-cat" href="../#optimization" data-lang-link data-en="Optimization &amp; Dynamics" data-zh="优化与训练动力学">Optimization &amp; Dynamics</a>
+        <span aria-hidden="true">·</span>
+        <time datetime="2026-09-01">2026-09-01</time>
+        <span aria-hidden="true">·</span>
+        <span data-en="4 min read" data-zh="约 4 分钟阅读">4 min read</span>
+      </div>
+
+      <h1 class="article-title" data-en="Reflections on Hyperball Optimization" data-zh="Hyperball 引发的思考">Reflections on Hyperball Optimization</h1>
+
+      <details class="mobile-toc">
+        <summary data-en="On this page" data-zh="本页目录">On this page</summary>
+        <div class="toc-list lang-pane mobile-toc-list" data-lang="en"><a href="#en-why-constrain-both-update-norm-and-parameter-norm">Why Constrain Both Update Norm and Parameter Norm?</a>
+<a href="#en-angular-motion-and-effective-learning-rate">Angular Motion and Effective Learning Rate</a>
+<a href="#en-from-hyperball-to-elr-collapse">From Hyperball to ELR Collapse</a>
+<a href="#en-references">References</a></div>
+        <div class="toc-list lang-pane mobile-toc-list" data-lang="zh" hidden><a href="#zh-为什么同时约束-update-norm-与-parameter-norm">为什么同时约束 Update Norm 与 Parameter Norm？</a>
+<a href="#zh-角度步长与-effective-learning-rate">角度步长与 Effective Learning Rate</a>
+<a href="#zh-从-hyperball-到-elr-collapse">从 Hyperball 到 ELR Collapse</a>
+<a href="#zh-参考文献">参考文献</a></div>
+      </details>
+
+      <div class="prose lang-pane" data-lang="en">
+<p>Let $G_t$ denote the gradient, $M_{t+1}=\beta M_t+(1-\beta)G_t$ the momentum, and denote the Muon update after Nesterov momentum and Newton–Schulz orthogonalization compactly by</p>
+<div class="math-block">$$
+D_t=\operatorname{Muon}(G_t,M_t).
+$$</div>
+<p>Standard MuonWD updates weights via</p>
+<div class="math-block">$$
+W_{t+1} = (1-\eta_t\lambda)W_t-\eta_tD_t.
+$$</div>
+<p>By contrast, Hyperball (MuonH), proposed by <a href="https://arxiv.org/abs/2606.16899" target="_blank" rel="noopener">Wen et al. (2026)</a>, first rescales the update to match the current parameter's Frobenius norm, and then projects the updated parameter back onto the same Frobenius sphere:</p>
+<div class="math-block">$$
+\begin{aligned}
+\widetilde W_{t+1} &amp;= W_t-\eta_tD_t\frac{\|W_t\|_F}{\|D_t\|_F},\\
+W_{t+1} &amp;= \widetilde W_{t+1} \frac{\|W_t\|_F}{\|\widetilde W_{t+1}\|_F}.
+\end{aligned}
+$$</div>
+<p>Both methods therefore share the exact same update direction $D_t$. The key difference lies purely in norm control: MuonWD regulates the parameter norm indirectly through weight decay, whereas Hyperball explicitly holds $\|W_t\|_F$ constant.</p>
+<h2 id="en-why-constrain-both-update-norm-and-parameter-norm">Why Constrain Both Update Norm and Parameter Norm?</h2>
+<p>A natural question follows: <strong>why does Hyperball constrain both the update norm and the parameter norm simultaneously?</strong></p>
+<p>Intuitively, it aims to eliminate interference from drifting parameter scales on the actual optimization step size. In ordinary MuonWD, even when the nominal learning rate $\eta_t$ is fixed, $\|W_t\|_F$ and $\|D_t\|_F$ evolve over training, so the same $\eta_t$ need not produce the same amount of directional change in the weights. Hyperball explicitly fixes $\|W_t\|_F$ and scales each update to the same magnitude as $\|W_t\|_F$, attempting to make the learning rate govern motion on the Frobenius sphere directly.</p>
+<h2 id="en-angular-motion-and-effective-learning-rate">Angular Motion and Effective Learning Rate</h2>
+<p>This leads directly to the central quantity studied by <a href="https://arxiv.org/abs/2607.22444" target="_blank" rel="noopener">Xiao et al. (2026)</a>: <strong>should the truly effective learning rate be characterized by the nominal learning rate, or by the actual angular motion experienced by the parameters?</strong></p>
+<p>Let the rotation angle induced by one update step be</p>
+<div class="math-block">$$
+\Delta\phi_t=\angle(W_t,W_{t+1}).
+$$</div>
+<p>Consider the unified update form</p>
+<div class="math-block">$$
+W_{t+1}=\alpha_tW_t-\eta_tU_t,
+$$</div>
+<p>where $\alpha_t=1-\eta_t\lambda$ may absorb weight decay. Let the cosine similarity between the parameter and the update direction be</p>
+<div class="math-block">$$
+c_t= \frac{\langle W_t,U_t\rangle_F}{\|W_t\|_F\|U_t\|_F}.
+$$</div>
+<p>Decomposing $U_t$ into its radial component along $W_t$ and its orthogonal tangential component gives</p>
+<div class="math-block">$$
+\|U_t^\perp\|_F = \|U_t\|_F\sqrt{1-c_t^2}.
+$$</div>
+<p>After one step, the component along the original parameter direction has magnitude</p>
+<div class="math-block">$$
+\alpha_t\|W_t\|_F-\eta_tc_t\|U_t\|_F,
+$$</div>
+<p>while the orthogonal component responsible for rotating the parameter has magnitude</p>
+<div class="math-block">$$
+\eta_t\|U_t\|_F\sqrt{1-c_t^2}.
+$$</div>
+<p>Hence</p>
+<div class="math-block">$$
+\tan\Delta\phi_t = \frac{\eta_t\|U_t\|_F\sqrt{1-c_t^2}}{\alpha_t\|W_t\|_F-\eta_tc_t\|U_t\|_F}.
+$$</div>
+<p>When the per-step rotation is small ($\Delta\phi_t\ll 1$), using $\tan \Delta\phi_t\approx\Delta\phi_t$ yields</p>
+<div class="math-block">$$
+\Delta\phi_t \approx \frac{\eta_t\|U_t\|_F\sqrt{1-c_t^2}}{\alpha_t\|W_t\|_F-\eta_tc_t\|U_t\|_F}.
+$$</div>
+<p><a href="https://arxiv.org/abs/2607.22444" target="_blank" rel="noopener">Xiao et al. (2026)</a> further define the <strong>small-angle angular effective learning rate</strong>:</p>
+<div class="math-block">$$
+\eta^{\phi}_{\mathrm{eff},t} := \frac{\Delta\phi_t}{\|U_t\|_F} \approx \frac{\eta_t\sqrt{1-c_t^2}}{\alpha_t\|W_t\|_F-\eta_tc_t\|U_t\|_F}.
+$$</div>
+<p>This quantity can be interpreted as: <strong>how much angular change in the parameters is produced per unit of optimizer update magnitude.</strong></p>
+<p>In particular, when the update is nearly orthogonal to the weights ($c_t\approx 0$),</p>
+<div class="math-block">$$
+\Delta\phi_t \approx \frac{\eta_t\|U_t\|_F}{\alpha_t\|W_t\|_F}, \qquad \eta^{\phi}_{\mathrm{eff},t} \approx \frac{\eta_t}{\alpha_t\|W_t\|_F}.
+$$</div>
+<p>This explains why Hyperball controls both parameter norm and update norm: if we keep $\|U_t\|_F$ matched to $\|W_t\|_F$ with no separate weight decay ($\alpha_t=1$), then $\Delta\phi_t\approx\eta_t$.</p>
+<p>In other words, Hyperball seeks to make the nominal learning rate $\eta_t$ correspond as directly as possible to the actual angular step taken by the weights.</p>
+<h2 id="en-from-hyperball-to-elr-collapse">From Hyperball to ELR Collapse</h2>
+<p>Taking this one step further brings up an unexpected yet natural question: <strong>if different optimization methods have vastly different update magnitudes, parameter norms, or even nominal learning rates, yet share the same effective learning rate, will their loss dynamics converge to the same trajectory as well?</strong></p>
+<p>Recent work by <a href="https://arxiv.org/abs/2608.24814" target="_blank" rel="noopener">Liu et al. (2026)</a> investigates this directly and uncovers a striking <strong>ELR collapse</strong> phenomenon: once the effective learning rate is matched across training runs, their training loss curves align closely—even when their nominal learning rate and parameter norm trajectories differ substantially. Moreover, this collapse holds consistently across optimizers, model architectures, datasets, and model scales.</p>
+<p>Put differently, many outwardly distinct optimization recipes may not influence the loss through completely different mechanisms, but rather by shaping the same underlying dynamical quantity—the effective learning rate—in different ways.</p>
+<h2 id="en-references">References</h2>
+<ul>
+<li>Kaiyue Wen, Xingyu Dang, Kaifeng Lyu, Tengyu Ma, Percy Liang (2026). <a href="https://arxiv.org/abs/2606.16899" target="_blank" rel="noopener"><em>Fantastic Pretraining Optimizers and Where to Find Them II: Hyperball Optimization</em></a>. arXiv:2606.16899.</li>
+<li>Yihao Xiao, Jialong Sun, Zitian Gao, Zeming Wei, Chutian Wang, Ran Tao, Jiaye Teng, Bryan Dai (2026). <a href="https://arxiv.org/abs/2607.22444" target="_blank" rel="noopener"><em>Hyperball May Not Be a Free Lunch</em></a>. arXiv:2607.22444.</li>
+<li>Zihan Liu, Ruiheng Zheng, Shaobo Zhang, Changxin Tian, Kunlong Chen, Zhiqiang Zhang, Lei Wu (2026). <a href="https://arxiv.org/abs/2608.24814" target="_blank" rel="noopener"><em>Effective Learning Rate Governs Loss Dynamics in Language Model Pretraining</em></a>. arXiv:2608.24814.</li>
+</ul>
+
+      </div>
+
+      <div class="prose lang-pane" data-lang="zh" hidden>
+<p>记梯度为 $G_t$，动量为 $M_{t+1}=\beta M_t+(1-\beta)G_t$，并将经过 Nesterov 动量与 Newton–Schulz 正交化后的 Muon 更新统一记为</p>
+<div class="math-block">$$
+D_t=\operatorname{Muon}(G_t,M_t).
+$$</div>
+<p>则标准 MuonWD 的更新为</p>
+<div class="math-block">$$
+W_{t+1} = (1-\eta_t\lambda)W_t-\eta_tD_t.
+$$</div>
+<p>而 <a href="https://arxiv.org/abs/2606.16899" target="_blank" rel="noopener">Wen et al. (2026)</a> 提出的 Hyperball（MuonH）首先将更新量归一化到当前参数的 Frobenius norm，再将更新后的参数投影回同一 Frobenius sphere：</p>
+<div class="math-block">$$
+\begin{aligned}
+\widetilde W_{t+1} &amp;= W_t-\eta_tD_t\frac{\|W_t\|_F}{\|D_t\|_F},\\
+W_{t+1} &amp;= \widetilde W_{t+1} \frac{\|W_t\|_F}{\|\widetilde W_{t+1}\|_F}.
+\end{aligned}
+$$</div>
+<p>因此，两者使用的更新方向 $D_t$ 完全一致，核心区别只在于：MuonWD 通过 weight decay 间接控制参数范数，而 Hyperball 直接约束 $\|W_t\|_F$ 保持不变。</p>
+<h2 id="zh-为什么同时约束-update-norm-与-parameter-norm">为什么同时约束 Update Norm 与 Parameter Norm？</h2>
+<p>那么，一个自然的问题是：<strong>Hyperball 为什么要同时约束 update norm 和 parameter norm？</strong></p>
+<p>直觉上，它想消除参数尺度变化对实际优化步长的干扰。对于普通 MuonWD，即使 nominal learning rate $\eta_t$ 不变，$\|W_t\|_F$ 与 $\|D_t\|_F$ 仍会随训练发生变化，因此同样的 $\eta_t$ 未必对应同样强度的参数方向变化。Hyperball 则显式固定 $\|W_t\|_F$，并将每一步更新缩放到与 $\|W_t\|_F$ 同一尺度，从而试图让 learning rate 更直接地控制参数在 Frobenius sphere 上的运动。</p>
+<h2 id="zh-角度步长与-effective-learning-rate">角度步长与 Effective Learning Rate</h2>
+<p>这也自然引出了 <a href="https://arxiv.org/abs/2607.22444" target="_blank" rel="noopener">Xiao et al. (2026)</a> 这篇论文关心的量：<strong>真正有效的学习率，究竟应该由 nominal learning rate 决定，还是应该由参数实际发生的 angular motion 决定？</strong></p>
+<p>记一步更新前后的夹角为</p>
+<div class="math-block">$$
+\Delta\phi_t=\angle(W_t,W_{t+1}).
+$$</div>
+<p>考虑统一的更新形式</p>
+<div class="math-block">$$
+W_{t+1}=\alpha_tW_t-\eta_tU_t,
+$$</div>
+<p>其中 $\alpha_t=1-\eta_t\lambda$ 可以包含 weight decay。进一步记参数与更新方向的余弦相似度为</p>
+<div class="math-block">$$
+c_t= \frac{\langle W_t,U_t\rangle_F}{\|W_t\|_F\|U_t\|_F}.
+$$</div>
+<p>将 $U_t$ 分解为沿 $W_t$ 的径向分量和与其正交的切向分量，则</p>
+<div class="math-block">$$
+\|U_t^\perp\|_F = \|U_t\|_F\sqrt{1-c_t^2}.
+$$</div>
+<p>因此一步更新后，沿原参数方向的分量为</p>
+<div class="math-block">$$
+\alpha_t\|W_t\|_F-\eta_tc_t\|U_t\|_F,
+$$</div>
+<p>而真正导致参数发生旋转的正交分量大小为</p>
+<div class="math-block">$$
+\eta_t\|U_t\|_F\sqrt{1-c_t^2}.
+$$</div>
+<p>于是有</p>
+<div class="math-block">$$
+\tan\Delta\phi_t = \frac{\eta_t\|U_t\|_F\sqrt{1-c_t^2}}{\alpha_t\|W_t\|_F-\eta_tc_t\|U_t\|_F}.
+$$</div>
+<p>在单步旋转较小，即 $\Delta\phi_t\ll1$ 时，利用 $\tan \Delta\phi_t\approx\Delta\phi_t$，得到</p>
+<div class="math-block">$$
+\Delta\phi_t \approx \frac{\eta_t\|U_t\|_F\sqrt{1-c_t^2}}{\alpha_t\|W_t\|_F-\eta_tc_t\|U_t\|_F}.
+$$</div>
+<p><a href="https://arxiv.org/abs/2607.22444" target="_blank" rel="noopener">Xiao et al. (2026)</a> 进一步定义 small-angle angular effective learning rate：</p>
+<div class="math-block">$$
+\eta^{\phi}_{\mathrm{eff},t} := \frac{\Delta\phi_t}{\|U_t\|_F} \approx \frac{\eta_t\sqrt{1-c_t^2}}{\alpha_t\|W_t\|_F-\eta_tc_t\|U_t\|_F}.
+$$</div>
+<p>这个定义可以理解为：<strong>单位 optimizer update magnitude 最终带来了多大的参数角度变化。</strong></p>
+<p>特别地，当更新与参数近似正交，即 $c_t\approx 0$ 时，</p>
+<div class="math-block">$$
+\Delta\phi_t \approx \frac{\eta_t\|U_t\|_F}{\alpha_t\|W_t\|_F}, \qquad \eta^{\phi}_{\mathrm{eff},t} \approx \frac{\eta_t}{\alpha_t\|W_t\|_F}.
+$$</div>
+<p>这也说明 Hyperball 为什么同时控制 parameter norm 和 update norm：如果进一步使 $\|U_t\|_F$ 与 $\|W_t\|_F$ 保持同一尺度，并且没有额外的 weight decay，即 $\alpha_t=1$，那么便近似有 $\Delta\phi_t\approx\eta_t$。</p>
+<p>换句话说，Hyperball 试图让 nominal learning rate $\eta_t$ 尽可能直接地对应参数真正发生的 angular step。</p>
+<h2 id="zh-从-hyperball-到-elr-collapse">从 Hyperball 到 ELR Collapse</h2>
+<p>于是，更进一步地，一个意料之外但又情理之中的问题是：<strong>假如不同优化方法产生的更新量、参数范数甚至 nominal learning rate 都存在巨大差异，但它们的 effective learning rate 保持一致，那么它们的 loss dynamics 是否也会趋于一致？</strong></p>
+<p>最近的工作 <a href="https://arxiv.org/abs/2608.24814" target="_blank" rel="noopener">Liu et al. (2026)</a> 正面研究了这个问题。作者发现了一个相当显著的 <strong>ELR collapse</strong> 现象：当不同训练 run 的 effective learning rate 被匹配后，即使它们对应的 learning rate 与 parameter norm 轨迹明显不同，训练 loss 仍然可以高度重合；这一现象在不同 optimizer、model architecture、dataset 与 model scale 下均具有较强稳定性。</p>
+<p>换句话说，许多表面上截然不同的优化策略，可能并不是通过完全不同的机制影响 loss，而是在以不同方式塑造同一个更底层的动力学量——effective learning rate。</p>
+<h2 id="zh-参考文献">参考文献</h2>
+<ul>
+<li>Kaiyue Wen, Xingyu Dang, Kaifeng Lyu, Tengyu Ma, Percy Liang (2026). <a href="https://arxiv.org/abs/2606.16899" target="_blank" rel="noopener"><em>Fantastic Pretraining Optimizers and Where to Find Them II: Hyperball Optimization</em></a>. arXiv:2606.16899.</li>
+<li>Yihao Xiao, Jialong Sun, Zitian Gao, Zeming Wei, Chutian Wang, Ran Tao, Jiaye Teng, Bryan Dai (2026). <a href="https://arxiv.org/abs/2607.22444" target="_blank" rel="noopener"><em>Hyperball May Not Be a Free Lunch</em></a>. arXiv:2607.22444.</li>
+<li>Zihan Liu, Ruiheng Zheng, Shaobo Zhang, Changxin Tian, Kunlong Chen, Zhiqiang Zhang, Lei Wu (2026). <a href="https://arxiv.org/abs/2608.24814" target="_blank" rel="noopener"><em>Effective Learning Rate Governs Loss Dynamics in Language Model Pretraining</em></a>. arXiv:2608.24814.</li>
+</ul>
+
+      </div>
+
+      <nav class="article-nav" aria-label="Post navigation">
+        <a href="../" data-lang-link data-en="← All posts" data-zh="← 返回全部文章">← All posts</a>
+        <div class="article-pager"><a href="../2026-09-01-steepest-descent-spaces/" data-lang-link data-en="← Newer: Steepest Descent: Parameter Space and Feature Space" data-zh="← 较新：最速下降：参数空间与特征空间">← Newer: Steepest Descent: Parameter Space and Feature Space</a><a href="../2026-09-01-variance-reduction-nesterov/" data-lang-link data-en="Older: Variance Reduction? Nesterov Acceleration! →" data-zh="较早：方差缩减？Nesterov 加速！ →">Older: Variance Reduction? Nesterov Acceleration! →</a></div>
+      </nav>
+    </article>
+  </main>
+
+  <footer class="footer">
+    <span data-en="Da Chang · Shenzhen Institute of Advanced Technology, Chinese Academy of Sciences" data-zh="昌达 · 中国科学院深圳先进技术研究院">Da Chang · Shenzhen Institute of Advanced Technology, Chinese Academy of Sciences</span>
+    <a href="../../" data-lang-link data-en="← Academic Homepage" data-zh="← 返回个人主页">← Academic Homepage</a>
+  </footer>
+
+<script src="../assets/blog.js"></script>
+</body>
+</html>

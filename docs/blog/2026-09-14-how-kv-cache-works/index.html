@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Where Does KV Cache Come From? — Da Chang</title>
+<meta name="description" content="Walking through causal self-attention in autoregressive decoding to explain why we cache K and V rather than Q or QK^T, why KV memory scales as L × T, and how this connects to Looped Transformers." />
+<link rel="canonical" href="https://maechd.github.io/blog/2026-09-14-how-kv-cache-works/" />
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23FAF9F5'/%3E%3Crect x='2' y='2' width='60' height='60' rx='10' fill='none' stroke='%23215963' stroke-opacity='0.28' stroke-width='2'/%3E%3Ctext x='32' y='44' text-anchor='middle' font-family='Georgia,serif' font-size='36' font-weight='600' fill='%23215963'%3ED%3C/text%3E%3C/svg%3E" />
+<script>
+  if (new URLSearchParams(window.location.search).get("lang") === "zh") {
+    document.documentElement.classList.add("lang-pending");
+  }
+</script>
+<noscript><style>html.lang-pending body { visibility: visible !important; }</style></noscript>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.21/dist/katex.min.css" crossorigin="anonymous" />
+<link rel="stylesheet" href="../assets/blog.css" />
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.21/dist/katex.min.js" crossorigin="anonymous"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.21/dist/contrib/auto-render.min.js" crossorigin="anonymous"></script>
+</head>
+<body data-page-type="post" data-blog-base="../" data-home-href="../../" data-title-en="Where Does KV Cache Come From? — Da Chang" data-title-zh="KV Cache 是怎么来的？ — 昌达 (Da Chang)">
+
+  <aside>
+    <div class="aside-inner">
+      <a class="author-card" href="../../" data-lang-link>
+        <div class="author-avatar">
+          <img src="../../img/me_v2.jpg" alt="Da Chang" />
+        </div>
+        <div class="author-name" data-en="Da Chang<small>昌达</small>" data-zh="昌 达<small>Da Chang</small>">Da Chang<small>昌达</small></div>
+      </a>
+
+      <div class="sidebar-section desktop-only">
+        <h2 class="sidebar-title" data-en="On this page" data-zh="本页目录">On this page</h2>
+        <div class="toc-list lang-pane desktop-toc" data-lang="en"><a href="#en-1-why-cache-historical-k-and-v">1. Why Cache Historical K and V?</a>
+<a href="#en-2-why-kv-cache-not-q-cache">2. Why KV Cache, Not Q Cache?</a>
+<a href="#en-3-why-not-cache">3. Why Not Cache $QK^\top$?</a>
+<a href="#en-4-what-does-kv-cache-actually-store">4. What Does KV Cache Actually Store?</a>
+<a href="#en-5-why-does-kv-cache-grow-so-large">5. Why Does KV Cache Grow So Large?</a>
+<a href="#en-6-core-mental-model">6. Core Mental Model</a></div>
+        <div class="toc-list lang-pane desktop-toc" data-lang="zh" hidden><a href="#zh-1-为什么需要缓存历史-kv">1. 为什么需要缓存历史 KV？</a>
+<a href="#zh-2-为什么是-kv-cache-而不是-q-cache">2. 为什么是 KV Cache，而不是 Q Cache？</a>
+<a href="#zh-3-为什么不是缓存">3. 为什么不是缓存 $QK^\top$？</a>
+<a href="#zh-4-kv-cache-实际保存了什么">4. KV Cache 实际保存了什么？</a>
+<a href="#zh-5-为什么-kv-cache-会很大">5. 为什么 KV Cache 会很大？</a>
+<a href="#zh-6-最核心的心智模型">6. 最核心的心智模型</a></div>
+      </div>
+    </div>
+  </aside>
+
+  <main>
+    <nav class="top-nav" aria-label="Blog navigation">
+      <a href="../../" data-lang-link data-en="Home" data-zh="主页">Home</a>
+      <a href="../" data-lang-link data-en="Blog" data-zh="博客">Blog</a>
+      <button type="button" class="search-trigger" id="searchTrigger" aria-expanded="false" aria-controls="searchPanel" data-en="Search" data-zh="搜索">Search</button>
+      <div class="lang-switch" id="langSwitch" role="group" aria-label="Language">
+        <button type="button" data-set-lang="en" aria-pressed="true">EN</button>
+        <button type="button" data-set-lang="zh" aria-pressed="false">中文</button>
+      </div>
+    </nav>
+
+    <div class="search-panel" id="searchPanel" hidden>
+      <div class="search-input-wrap">
+        <input type="search" class="search-input" id="searchInput" autocomplete="off" placeholder="Search posts by title, topic, or keywords…" aria-label="Search blog posts" />
+      </div>
+      <p class="search-empty" id="searchEmpty" hidden></p>
+      <ul class="search-results" id="searchResults"></ul>
+    </div>
+
+    <article class="article-wrap">
+      <div class="byline">
+        <a class="byline-cat" href="../#architecture" data-lang-link data-en="Architecture &amp; Inference" data-zh="架构与推理">Architecture &amp; Inference</a>
+        <span aria-hidden="true">·</span>
+        <time datetime="2026-09-14">2026-09-14</time>
+        <span aria-hidden="true">·</span>
+        <span data-en="4 min read" data-zh="约 3 分钟阅读">4 min read</span>
+      </div>
+
+      <h1 class="article-title" data-en="Where Does KV Cache Come From?" data-zh="KV Cache 是怎么来的？">Where Does KV Cache Come From?</h1>
+
+      <details class="mobile-toc">
+        <summary data-en="On this page" data-zh="本页目录">On this page</summary>
+        <div class="toc-list lang-pane mobile-toc-list" data-lang="en"><a href="#en-1-why-cache-historical-k-and-v">1. Why Cache Historical K and V?</a>
+<a href="#en-2-why-kv-cache-not-q-cache">2. Why KV Cache, Not Q Cache?</a>
+<a href="#en-3-why-not-cache">3. Why Not Cache $QK^\top$?</a>
+<a href="#en-4-what-does-kv-cache-actually-store">4. What Does KV Cache Actually Store?</a>
+<a href="#en-5-why-does-kv-cache-grow-so-large">5. Why Does KV Cache Grow So Large?</a>
+<a href="#en-6-core-mental-model">6. Core Mental Model</a></div>
+        <div class="toc-list lang-pane mobile-toc-list" data-lang="zh" hidden><a href="#zh-1-为什么需要缓存历史-kv">1. 为什么需要缓存历史 KV？</a>
+<a href="#zh-2-为什么是-kv-cache-而不是-q-cache">2. 为什么是 KV Cache，而不是 Q Cache？</a>
+<a href="#zh-3-为什么不是缓存">3. 为什么不是缓存 $QK^\top$？</a>
+<a href="#zh-4-kv-cache-实际保存了什么">4. KV Cache 实际保存了什么？</a>
+<a href="#zh-5-为什么-kv-cache-会很大">5. 为什么 KV Cache 会很大？</a>
+<a href="#zh-6-最核心的心智模型">6. 最核心的心智模型</a></div>
+      </details>
+
+      <div class="prose lang-pane" data-lang="en">
+<p>KV Cache is one of the most fundamental optimizations in autoregressive LLM inference. To understand where it comes from, we first need to trace causal self-attention clearly.</p>
+<p>Suppose we already have a token sequence:</p>
+<div class="math-block">$$
+x_1,x_2,\ldots,x_t.
+$$</div>
+<p>In a given attention layer, each token projects its hidden state into:</p>
+<div class="math-block">$$
+q_i=W_Qh_i,\qquad k_i=W_Kh_i,\qquad v_i=W_Vh_i.
+$$</div>
+<p>For token $i$, the attention output is:</p>
+<div class="math-block">$$
+o_i = \sum_{j\le i}\alpha_{ij}v_j,
+$$</div>
+<p>where</p>
+<div class="math-block">$$
+\alpha_{ij} = \operatorname{softmax}_j \left( \frac{q_i^\top k_j}{\sqrt d} \right).
+$$</div>
+<p>The causal mask forbids attending to positions $j &gt; i$, so token $i$ can only read from itself and preceding tokens. Intuitively:</p>
+<div class="math-block">$$
+q_i=\text{what token }i\text{ is looking for},\qquad k_j=\text{index of past token }j,\qquad v_j=\text{payload carried by past token }j.
+$$</div>
+<p>Thus $q_i^\top k_j$ determines how much information token $i$ reads from token $j$, while $v_j$ determines what information is actually retrieved.</p>
+<h2 id="en-1-why-cache-historical-k-and-v">1. Why Cache Historical K and V?</h2>
+<p>Consider autoregressive decoding. Suppose we have already generated $x_1,x_2,x_3$ and are now generating $x_4$.</p>
+<p>For $x_4$, the model computes new vectors $q_4,k_4,v_4$. Then $q_4$ attends over $k_1,k_2,k_3,k_4$ and aggregates $v_1,v_2,v_3,v_4$:</p>
+<div class="math-block">$$
+o_4 = \operatorname{softmax} \left( \frac{[q_4^\top k_1,\, q_4^\top k_2,\, q_4^\top k_3,\, q_4^\top k_4]}{\sqrt{d}} \right) \begin{bmatrix} v_1\\ v_2\\ v_3\\ v_4 \end{bmatrix}.
+$$</div>
+<p>At the next step, generating $x_5$, $q_5$ again needs $k_1,k_2,k_3,k_4,k_5$ and $v_1,v_2,v_3,v_4,v_5$. Notice that $k_1,k_2,k_3,\ldots$ and $v_1,v_2,v_3,\ldots$ are reused by every future token—and once computed for a past token, they never change.</p>
+<p>The most natural optimization is therefore to <strong>compute past $K,V$ once and store them</strong>—that is KV Cache.</p>
+<h2 id="en-2-why-kv-cache-not-q-cache">2. Why KV Cache, Not Q Cache?</h2>
+<p>The key difference is the lifetime of $Q$, $K$, and $V$.</p>
+<p>For any past token $x_j$, its query $q_j$ is used exactly once—when computing its own attention output $o_j$. Future steps $x_{j+1},x_{j+2},\ldots$ never touch $q_j$ again, so <strong>$Q$ is transient</strong>.</p>
+<p>By contrast, $k_j$ and $v_j$ are queried repeatedly by every future query $q_{j+1},q_{j+2},\ldots$, so <strong>$K,V$ are persistent state</strong>.</p>
+<p>That is why we cache $K$ and $V$, not $Q$.</p>
+<h2 id="en-3-why-not-cache">3. Why Not Cache $QK^\top$?</h2>
+<p>Another natural question: since attention computes $QK^\top$, why not cache past attention scores directly?</p>
+<p>Because every new token brings a brand-new query. Generating $x_4$ requires $q_4^\top k_1$; generating $x_5$ requires $q_5^\top k_1$. Since $q_4 \neq q_5$, the score $q_4^\top k_1$ cannot be reused for $q_5^\top k_1$.</p>
+<p>Each incoming query must still compute $q_iK_{1:i}^\top$ afresh. KV Cache does not eliminate that dot product; what it eliminates is <strong>recomputing $K,V$ for all past tokens</strong>—and, even more importantly, passing all previous tokens through every preceding Transformer layer all over again.</p>
+<h2 id="en-4-what-does-kv-cache-actually-store">4. What Does KV Cache Actually Store?</h2>
+<p>Suppose decoding has reached token $t$. At a given layer, the cache stores:</p>
+<div class="math-block">$$
+K_{\text{cache}} = [k_1,k_2,\ldots,k_t],\qquad V_{\text{cache}} = [v_1,v_2,\ldots,v_t].
+$$</div>
+<p>When token $t+1$ arrives, we compute only $q_{t+1},k_{t+1},v_{t+1}$. Then $q_{t+1}$ queries $[K_{\text{cache}};k_{t+1}]$ and reads from $[V_{\text{cache}};v_{t+1}]$. Afterward, $q_{t+1}$ is discarded, while $k_{t+1},v_{t+1}$ are appended to the cache for all subsequent tokens.</p>
+<p>We can write the decoding state compactly as:</p>
+<div class="math-block">$$
+\mathcal C_t=(K_{1:t},V_{1:t}),
+$$</div>
+<p>with the step transition:</p>
+<div class="math-block">$$
+\mathcal C_t \rightarrow q_{t+1} \rightarrow o_{t+1} \rightarrow \mathcal C_{t+1}.
+$$</div>
+<p>At heart, KV Cache is the recurrent historical state of autoregressive decoding.</p>
+<h2 id="en-5-why-does-kv-cache-grow-so-large">5. Why Does KV Cache Grow So Large?</h2>
+<p>Because every Transformer layer has its own projection matrices $W_K^{(l)},W_V^{(l)}$, a single token $x_i$ produces distinct key-value pairs $k_i^{(1)},v_i^{(1)},k_i^{(2)},v_i^{(2)},\ldots,k_i^{(L)},v_i^{(L)}$ across all $L$ layers.</p>
+<p>Cache memory therefore grows with both sequence length $T$ and layer count $L$. For a GQA model, the cached tensors have shape:</p>
+<div class="math-block">$$
+K,V \in \mathbb{R}^{L\times T\times H_{KV}\times d_h},
+$$</div>
+<p>giving total memory:</p>
+<div class="math-block">$$
+M_{\text{KV}} = 2 \times L \times T \times H_{KV} \times d_h \times \text{bytes},
+$$</div>
+<p>where the factor of $2$ accounts for both $K$ and $V$. At a rough level:</p>
+<div class="math-block">$$
+M_{\text{KV}}\propto L\times T.
+$$</div>
+<h2 id="en-6-core-mental-model">6. Core Mental Model</h2>
+<p>KV Cache and causal masking solve two distinct problems:</p>
+<ul>
+<li><strong>Causal masking</strong> answers: which past tokens is token $i$ allowed to read?</li>
+<li><strong>KV Cache</strong> answers: avoid recomputing $K,V$ for those past tokens.</li>
+</ul>
+<p>The simplest mental model is:</p>
+<blockquote>
+<p><strong>KV Cache = attention memory left by past tokens for future tokens</strong> (where $K$ serves as the index and $V$ carries the content).</p>
+</blockquote>
+<p>Every new query revisits this historical memory. And this naturally raises a deeper architectural question:</p>
+<blockquote>
+<p>If a model uses recurrent depth (looping), must we really keep separate KV copies for the same historical token across every loop iteration?</p>
+</blockquote>
+<p>That is precisely the central question behind whether Looped Transformers can substantially compress KV Cache.</p>
+
+      </div>
+
+      <div class="prose lang-pane" data-lang="zh" hidden>
+<p>KV Cache 是大模型自回归推理中最核心的优化之一。理解它之前，先要把 causal self-attention 的计算过程想清楚。</p>
+<p>假设当前已经有序列：</p>
+<div class="math-block">$$
+x_1,x_2,\ldots,x_t.
+$$</div>
+<p>在某一层 attention 中，每个 token 都会生成：</p>
+<div class="math-block">$$
+q_i=W_Qh_i,\qquad k_i=W_Kh_i,\qquad v_i=W_Vh_i.
+$$</div>
+<p>对于第 $i$ 个 token，它的 attention 输出为：</p>
+<div class="math-block">$$
+o_i = \sum_{j\le i}\alpha_{ij}v_j,
+$$</div>
+<p>其中：</p>
+<div class="math-block">$$
+\alpha_{ij} = \operatorname{softmax}_j \left( \frac{q_i^\top k_j}{\sqrt d} \right).
+$$</div>
+<p>Causal mask 保证 $j&gt;i$ 的位置无法被访问，因此第 $i$ 个 token 只能读取当前位置及其之前的信息。可以把这个过程理解为：</p>
+<div class="math-block">$$
+q_i=\text{当前 token 想找什么},\qquad k_j=\text{历史 token 的索引},\qquad v_j=\text{历史 token 真正携带的信息}.
+$$</div>
+<p>所以 $q_i^\top k_j$ 决定第 $i$ 个 token 应该从第 $j$ 个 token 读取多少信息，而 $v_j$ 决定真正读取到什么。</p>
+<h2 id="zh-1-为什么需要缓存历史-kv">1. 为什么需要缓存历史 KV？</h2>
+<p>考虑自回归生成。假设已经生成 $x_1,x_2,x_3$，现在准备生成 $x_4$。</p>
+<p>对于 $x_4$，模型会新计算 $q_4,k_4,v_4$。然后 $q_4$ 需要访问 $k_1,k_2,k_3,k_4$，并使用 $v_1,v_2,v_3,v_4$，也就是：</p>
+<div class="math-block">$$
+o_4 = \operatorname{softmax} \left( \frac{[q_4^\top k_1,\, q_4^\top k_2,\, q_4^\top k_3,\, q_4^\top k_4]}{\sqrt{d}} \right) \begin{bmatrix} v_1\\ v_2\\ v_3\\ v_4 \end{bmatrix}.
+$$</div>
+<p>下一步生成 $x_5$ 时，$q_5$ 又需要访问 $k_1,k_2,k_3,k_4,k_5$ 以及 $v_1,v_2,v_3,v_4,v_5$。可以发现，$k_1,k_2,k_3,\ldots$ 和 $v_1,v_2,v_3,\ldots$ 会被之后每一个新 token 反复使用，而这些历史 token 的 $K,V$ 在第一次计算完成以后不会再变化。</p>
+<p>因此最自然的做法就是：<strong>历史 $K,V$ 算一次，然后保存下来。</strong> 这就是 KV Cache。</p>
+<h2 id="zh-2-为什么是-kv-cache-而不是-q-cache">2. 为什么是 KV Cache，而不是 Q Cache？</h2>
+<p>关键在于 $Q,K,V$ 的生命周期不同。</p>
+<p>对于历史 token $x_j$，它的 $q_j$ 只在生成自己的 attention 输出 $o_j$ 时使用一次；后续生成 $x_{j+1},x_{j+2},\ldots$ 时，都不会再使用 $q_j$。因此 <strong>$Q$ 是瞬时变量</strong>。</p>
+<p>但 $k_j,v_j$ 会被未来所有 query $q_{j+1},q_{j+2},\ldots$ 不断访问。所以 <strong>$K,V$ 是持久化状态</strong>。</p>
+<p>这就是为什么缓存的是 KV，而不是 Q。</p>
+<h2 id="zh-3-为什么不是缓存">3. 为什么不是缓存 $QK^\top$？</h2>
+<p>另一个自然的问题是：既然 attention 要计算 $QK^\top$，为什么不直接缓存过去算好的 attention score？</p>
+<p>原因是每一个新 token 都会产生新的 query。例如生成 $x_4$ 时需要 $q_4^\top k_1$，生成 $x_5$ 时需要 $q_5^\top k_1$，而 $q_4\neq q_5$，所以之前计算的 $q_4^\top k_1$ 无法用于 $q_5^\top k_1$。</p>
+<p>因此每一个新 query 到来以后，仍然必须重新计算 $q_iK_{1:i}^\top$。KV Cache 并没有省掉这部分计算，它省掉的是<strong>重新计算历史 token 的 $K,V$</strong>，以及更重要的——重新把所有历史 token 经过前面的网络层计算一遍。</p>
+<h2 id="zh-4-kv-cache-实际保存了什么">4. KV Cache 实际保存了什么？</h2>
+<p>假设当前已经生成到第 $t$ 个 token。对于某一层 attention，cache 中保存：</p>
+<div class="math-block">$$
+K_{\text{cache}} = [k_1,k_2,\ldots,k_t],\qquad V_{\text{cache}} = [v_1,v_2,\ldots,v_t].
+$$</div>
+<p>第 $t+1$ 个 token 到来以后，只需要计算 $q_{t+1},k_{t+1},v_{t+1}$。然后 $q_{t+1}$ 查询 $[K_{\text{cache}};k_{t+1}]$，再读取 $[V_{\text{cache}};v_{t+1}]$。计算结束后，$q_{t+1}$ 可以直接丢弃，而 $k_{t+1},v_{t+1}$ 会追加进入 cache，留给未来 token 使用。</p>
+<p>因此可以把整个 decode 过程写成：</p>
+<div class="math-block">$$
+\mathcal C_t=(K_{1:t},V_{1:t}),
+$$</div>
+<p>然后：</p>
+<div class="math-block">$$
+\mathcal C_t \rightarrow q_{t+1} \rightarrow o_{t+1} \rightarrow \mathcal C_{t+1}.
+$$</div>
+<p>KV Cache 本质上就是 autoregressive decoding 的历史状态。</p>
+<h2 id="zh-5-为什么-kv-cache-会很大">5. 为什么 KV Cache 会很大？</h2>
+<p>因为每一层 Transformer 都有自己的 $W_K^{(l)},W_V^{(l)}$，所以同一个 token $x_i$ 在不同 layer 中会产生不同的 $k_i^{(1)},v_i^{(1)},k_i^{(2)},v_i^{(2)},\ldots,k_i^{(L)},v_i^{(L)}$。</p>
+<p>因此 cache 不仅随着 sequence length $T$ 增长，还随着 layer 数量 $L$ 增长。对于 GQA 模型，KV Cache 大致为：</p>
+<div class="math-block">$$
+K,V \in \mathbb{R}^{L\times T\times H_{KV}\times d_h}.
+$$</div>
+<p>显存复杂度因此约为：</p>
+<div class="math-block">$$
+M_{\text{KV}} = 2 \times L \times T \times H_{KV} \times d_h \times \text{bytes},
+$$</div>
+<p>其中前面的 $2$ 来自 $K$ 和 $V$ 两份张量。最粗略地看：</p>
+<div class="math-block">$$
+M_{\text{KV}}\propto L\times T.
+$$</div>
+<h2 id="zh-6-最核心的心智模型">6. 最核心的心智模型</h2>
+<p>KV Cache 和 causal mask 是两件不同的事情。</p>
+<ul>
+<li><strong>Causal mask</strong> 解决的是：token $i$ 能读取哪些历史 token；</li>
+<li><strong>KV Cache</strong> 解决的是：这些历史 token 的 $K,V$ 不要重复计算。</li>
+</ul>
+<p>因此 KV Cache 最简单的理解是：</p>
+<blockquote>
+<p><strong>KV Cache = 历史 token 留给未来 token 的 attention memory</strong>（其中 $K$ 是索引，$V$ 是内容）。</p>
+</blockquote>
+<p>每一个新的 query 都需要重新访问这份历史 memory。这也自然引出一个更有意思的问题：</p>
+<blockquote>
+<p>如果模型存在 recurrent depth / loop，那么同一个历史 token 在不同 loop 中产生的多份 KV，真的都必须保存吗？</p>
+</blockquote>
+<p>这正是 Looped Transformer 能否进一步降低 KV Cache 的核心问题。</p>
+
+      </div>
+
+      <nav class="article-nav" aria-label="Post navigation">
+        <a href="../" data-lang-link data-en="← All posts" data-zh="← 返回全部文章">← All posts</a>
+        <div class="article-pager"><a href="../2026-09-15-scale-invariant-networks/" data-lang-link data-en="← Newer: Scale-Invariant Networks: Why Gradients Are Orthogonal to Weights" data-zh="← 较新：尺度不变网络：为什么梯度与权重正交">← Newer: Scale-Invariant Networks: Why Gradients Are Orthogonal to Weights</a><a href="../2026-09-13-fixed-depth-and-thinking-time/" data-lang-link data-en="Older: Why Is a Model&#x27;s Thinking Time Limited by Fixed Depth? →" data-zh="较早：为什么说模型的思考时间会被固定层数限制？ →">Older: Why Is a Model&#x27;s Thinking Time Limited by Fixed Depth? →</a></div>
+      </nav>
+    </article>
+  </main>
+
+  <footer class="footer">
+    <span data-en="Da Chang · Shenzhen Institute of Advanced Technology, Chinese Academy of Sciences" data-zh="昌达 · 中国科学院深圳先进技术研究院">Da Chang · Shenzhen Institute of Advanced Technology, Chinese Academy of Sciences</span>
+    <a href="../../" data-lang-link data-en="← Academic Homepage" data-zh="← 返回个人主页">← Academic Homepage</a>
+  </footer>
+
+<script src="../assets/blog.js"></script>
+</body>
+</html>

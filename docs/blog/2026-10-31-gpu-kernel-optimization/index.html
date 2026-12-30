@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>GPU Optimization: Four Abstraction Layers and Two Optimization Paths — Da Chang</title>
+<meta name="description" content="Organizing GPU optimization around four abstraction layers (graph, data, execution, hardware) and two optimization paths (intra-kernel vs. cross-kernel), illustrated with compilation pipelines, thread mapping, and SM execution diagrams." />
+<link rel="canonical" href="https://maechd.github.io/blog/2026-10-31-gpu-kernel-optimization/" />
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23FAF9F5'/%3E%3Crect x='2' y='2' width='60' height='60' rx='10' fill='none' stroke='%23215963' stroke-opacity='0.28' stroke-width='2'/%3E%3Ctext x='32' y='44' text-anchor='middle' font-family='Georgia,serif' font-size='36' font-weight='600' fill='%23215963'%3ED%3C/text%3E%3C/svg%3E" />
+<script>
+  if (new URLSearchParams(window.location.search).get("lang") === "zh") {
+    document.documentElement.classList.add("lang-pending");
+  }
+</script>
+<noscript><style>html.lang-pending body { visibility: visible !important; }</style></noscript>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.21/dist/katex.min.css" crossorigin="anonymous" />
+<link rel="stylesheet" href="../assets/blog.css" />
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.21/dist/katex.min.js" crossorigin="anonymous"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.21/dist/contrib/auto-render.min.js" crossorigin="anonymous"></script>
+</head>
+<body data-page-type="post" data-blog-base="../" data-home-href="../../" data-title-en="GPU Optimization: Four Abstraction Layers and Two Optimization Paths — Da Chang" data-title-zh="GPU 算子优化：四层抽象与两类路径 — 昌达 (Da Chang)">
+
+  <aside>
+    <div class="aside-inner">
+      <a class="author-card" href="../../" data-lang-link>
+        <div class="author-avatar">
+          <img src="../../img/me_v2.jpg" alt="Da Chang" />
+        </div>
+        <div class="author-name" data-en="Da Chang<small>昌达</small>" data-zh="昌 达<small>Da Chang</small>">Da Chang<small>昌达</small></div>
+      </a>
+
+      <div class="sidebar-section desktop-only">
+        <h2 class="sidebar-title" data-en="On this page" data-zh="本页目录">On this page</h2>
+        <div class="toc-list lang-pane desktop-toc" data-lang="en"><a href="#en-two-levels-of-gpu-optimization">Two Levels of GPU Optimization</a>
+<a href="#en-triton-vs-cuda-c-compilation-paths">Triton vs. CUDA C++ Compilation Paths</a>
+<a href="#en-example-mapping-1024-element-addition-to-threads">Example: Mapping 1024-Element Addition to Threads</a>
+<a href="#en-how-do-these-threads-actually-execute-on-a-gpu">How Do These Threads Actually Execute on a GPU?</a></div>
+        <div class="toc-list lang-pane desktop-toc" data-lang="zh" hidden><a href="#zh-两类-gpu-优化路径">两类 GPU 优化路径</a>
+<a href="#zh-triton-与-cuda-c-的编译路径对比">Triton 与 CUDA C++ 的编译路径对比</a>
+<a href="#zh-实例-1024-个数字的加法如何映射到线程层级">实例：1024 个数字的加法如何映射到线程层级？</a>
+<a href="#zh-这些线程如何在真实-gpu-上运行">这些线程如何在真实 GPU 上运行？</a></div>
+      </div>
+    </div>
+  </aside>
+
+  <main>
+    <nav class="top-nav" aria-label="Blog navigation">
+      <a href="../../" data-lang-link data-en="Home" data-zh="主页">Home</a>
+      <a href="../" data-lang-link data-en="Blog" data-zh="博客">Blog</a>
+      <button type="button" class="search-trigger" id="searchTrigger" aria-expanded="false" aria-controls="searchPanel" data-en="Search" data-zh="搜索">Search</button>
+      <div class="lang-switch" id="langSwitch" role="group" aria-label="Language">
+        <button type="button" data-set-lang="en" aria-pressed="true">EN</button>
+        <button type="button" data-set-lang="zh" aria-pressed="false">中文</button>
+      </div>
+    </nav>
+
+    <div class="search-panel" id="searchPanel" hidden>
+      <div class="search-input-wrap">
+        <input type="search" class="search-input" id="searchInput" autocomplete="off" placeholder="Search posts by title, topic, or keywords…" aria-label="Search blog posts" />
+      </div>
+      <p class="search-empty" id="searchEmpty" hidden></p>
+      <ul class="search-results" id="searchResults"></ul>
+    </div>
+
+    <article class="article-wrap">
+      <div class="byline">
+        <a class="byline-cat" href="../#systems" data-lang-link data-en="Systems &amp; Kernels" data-zh="系统与算子">Systems &amp; Kernels</a>
+        <span aria-hidden="true">·</span>
+        <time datetime="2026-10-31">2026-10-31</time>
+        <span aria-hidden="true">·</span>
+        <span data-en="3 min read" data-zh="约 3 分钟阅读">3 min read</span>
+      </div>
+
+      <h1 class="article-title" data-en="GPU Optimization: Four Abstraction Layers and Two Optimization Paths" data-zh="GPU 算子优化：四层抽象与两类路径">GPU Optimization: Four Abstraction Layers and Two Optimization Paths</h1>
+
+      <details class="mobile-toc">
+        <summary data-en="On this page" data-zh="本页目录">On this page</summary>
+        <div class="toc-list lang-pane mobile-toc-list" data-lang="en"><a href="#en-two-levels-of-gpu-optimization">Two Levels of GPU Optimization</a>
+<a href="#en-triton-vs-cuda-c-compilation-paths">Triton vs. CUDA C++ Compilation Paths</a>
+<a href="#en-example-mapping-1024-element-addition-to-threads">Example: Mapping 1024-Element Addition to Threads</a>
+<a href="#en-how-do-these-threads-actually-execute-on-a-gpu">How Do These Threads Actually Execute on a GPU?</a></div>
+        <div class="toc-list lang-pane mobile-toc-list" data-lang="zh" hidden><a href="#zh-两类-gpu-优化路径">两类 GPU 优化路径</a>
+<a href="#zh-triton-与-cuda-c-的编译路径对比">Triton 与 CUDA C++ 的编译路径对比</a>
+<a href="#zh-实例-1024-个数字的加法如何映射到线程层级">实例：1024 个数字的加法如何映射到线程层级？</a>
+<a href="#zh-这些线程如何在真实-gpu-上运行">这些线程如何在真实 GPU 上运行？</a></div>
+      </details>
+
+      <div class="prose lang-pane" data-lang="en">
+<p>To reason systematically about GPU performance, it helps to establish four abstraction layers running from high-level semantics down to physical hardware:</p>
+<ol>
+<li><strong>Computational Graph Layer</strong>: defines operators and their dependencies (<code>Operator → Kernel</code>); key problems include operator fusion, concurrency, and reuse.</li>
+<li><strong>GPU Kernel — Data Layer</strong>: <code>Tensor → Tile → Subtile → Vector → Element</code>; key problems include partitioning, memory layout, and data reuse.</li>
+<li><strong>GPU Kernel — Execution Layer</strong>: <code>Grid → Block → Warp → Thread</code>; key problems include mapping work onto parallel threads and coordinating synchronization.</li>
+<li><strong>Hardware Layer</strong>: <code>GPU → SM → Execution Units</code>; key problems include saturating compute units and on-chip storage.</li>
+</ol>
+<p>This forms a unified cognitive model for GPU optimization:</p>
+<div class="math-block">$$
+\underbrace{\text{Operator / Graph}}_{\text{compute semantics}} \xrightarrow{\text{lower \&amp; compile}} \underbrace{\text{Kernel}}_{\text{executable}} \xrightarrow{\text{launch}} \underbrace{\text{Grid / Block / Warp}}_{\text{parallel execution}} \xrightarrow{\text{map}} \underbrace{\text{Hardware}}_{\text{physical execution}}
+$$</div>
+<p>Frameworks like 3W1H cut across all four layers as an analytical method rather than representing an additional execution layer.</p>
+<p><img src="assets/gpu-stack-en.png" alt="Four abstraction layers of GPU optimization" /></p>
+<h2 id="en-two-levels-of-gpu-optimization">Two Levels of GPU Optimization</h2>
+<p>GPU optimization splits naturally into two levels:</p>
+<ul>
+<li>
+<p><strong>Intra-Kernel Optimization</strong>: preserve a kernel's external semantics while redesigning how it computes internally. For matrix multiplication, this asks:</p>
+<ul>
+<li>How should tiles be partitioned?</li>
+<li>How should work be distributed across warps and threads?</li>
+<li>How should Registers, Shared Memory, and Tensor Cores be utilized?</li>
+<li>How can memory latency be hidden?</li>
+</ul>
+<p>This level focuses on data layout, thread mapping, and hardware utilization.</p>
+</li>
+<li>
+<p><strong>Cross-Kernel Optimization (Graph &amp; Execution Scheduling)</strong>: look beyond individual kernels to the relationships across operators. For example:</p>
+<ul>
+<li>Can MatMul and ReLU be fused?</li>
+<li>Can two independent kernels execute concurrently?</li>
+<li>Can intermediate tensors be eliminated from HBM?</li>
+<li>Can intermediate results be reused across operators?</li>
+</ul>
+<p>This level reshapes graph topology, kernel boundaries, dataflow, and execution dependencies.</p>
+</li>
+</ul>
+<blockquote>
+<p><strong>Under correctness constraints, GPU optimization is fundamentally about reorganizing computation, dataflow, and hardware scheduling to eliminate unnecessary compute, memory movement, and stalls. Reducing FLOPs is only one lever and does not by itself guarantee speedup.</strong></p>
+</blockquote>
+<h2 id="en-triton-vs-cuda-c-compilation-paths">Triton vs. CUDA C++ Compilation Paths</h2>
+<p>On NVIDIA GPUs, both Triton and CUDA C++ can lower through PTX before the target-architecture backend produces native machine code (SASS):</p>
+<p><img src="assets/triton-vs-cuda-compile-en.png" alt="Compilation pipelines for Triton and CUDA C++" /></p>
+<h2 id="en-example-mapping-1024-element-addition-to-threads">Example: Mapping 1024-Element Addition to Threads</h2>
+<p>Consider computing the vector addition:</p>
+<div class="math-block">$$
+C_i = A_i + B_i,\qquad i = 0,\ldots,1023.
+$$</div>
+<p>If each thread computes one element and each block contains 256 threads, the execution hierarchy unfolds as <code>Grid (4 Blocks) → Block 1 (8 Warps) → Warp 0 (32 Threads)</code>:</p>
+<p><img src="assets/grid-block-warp-thread-en.png" alt="Grid, Block, Warp, and Thread layout for 1024-element vector addition" /></p>
+<h2 id="en-how-do-these-threads-actually-execute-on-a-gpu">How Do These Threads Actually Execute on a GPU?</h2>
+<p>Inside a GPU are many SMs (Streaming Multiprocessors), each housing compute units, registers, Shared Memory, and Warp Schedulers.</p>
+<p><img src="assets/gpu-sm-execution-en.png" alt="Blocks and Warps executing across GPU SMs" /></p>
+<p>During kernel execution, five key steps take place:</p>
+<ol>
+<li>Blocks from the Grid are scheduled onto available SMs;</li>
+<li>Each Block remains resident on a single SM for its lifetime;</li>
+<li>The SM groups threads within each Block into Warps;</li>
+<li>Warp Schedulers pick ready Warps and issue their instructions;</li>
+<li>Whenever one Warp stalls waiting on data, the SM switches to another ready Warp to hide latency.</li>
+</ol>
+
+      </div>
+
+      <div class="prose lang-pane" data-lang="zh" hidden>
+<p>首先需要建立计算层级的概念。在 GPU 的实际计算中，从高层语义到底层实现可以分为四个抽象层级：</p>
+<ol>
+<li><strong>计算图层级</strong>：定义有哪些 Operator 以及它们的依赖关系（即 <code>Operator → Kernel</code>）；优化问题在于算子融合、算子并行与算子复用。</li>
+<li><strong>GPU Kernel — 数据层级</strong>：<code>Tensor → Tile → Subtile → Vector → Element</code>；优化问题在于数据如何切分、存储和复用。</li>
+<li><strong>GPU Kernel — 执行层级</strong>：<code>Grid → Block → Warp → Thread</code>；优化问题在于计算任务如何被映射到并行线程上。</li>
+<li><strong>硬件层级</strong>：<code>GPU → SM → 执行单元</code>；优化问题在于实际的计算与存储资源如何被充分利用。</li>
+</ol>
+<p>可以把 GPU 优化组织成如下认知模型：</p>
+<div class="math-block">$$
+\underbrace{\text{Operator / Graph}}_{\text{计算语义}} \xrightarrow{\text{实现与编译}} \underbrace{\text{Kernel}}_{\text{可执行程序}} \xrightarrow{\text{Launch}} \underbrace{\text{Grid / Block / Warp}}_{\text{并行执行组织}} \xrightarrow{\text{映射}} \underbrace{\text{Hardware}}_{\text{物理执行}}
+$$</div>
+<p>而 3W1H 则是贯穿上述各层的优化思考框架，而不是另一个执行层级。</p>
+<p><img src="assets/gpu-stack-zh.png" alt="GPU 优化四层抽象架构" /></p>
+<h2 id="zh-两类-gpu-优化路径">两类 GPU 优化路径</h2>
+<p>GPU 优化可以分成两个层次：</p>
+<ul>
+<li>
+<p><strong>第一类：Kernel 内部优化</strong> —— 保持 Kernel 的外部计算语义不变，改变它内部如何计算。例如优化 MatMul：</p>
+<ul>
+<li>如何划分 Tile？</li>
+<li>如何给 Warp 和 Thread 分配工作？</li>
+<li>如何利用 Register、Shared Memory 和 Tensor Core？</li>
+<li>如何隐藏访存延迟？</li>
+</ul>
+<p>这一层主要关注数据组织、执行组织与硬件利用。</p>
+</li>
+<li>
+<p><strong>第二类：跨 Kernel 优化（计算图与执行调度优化）</strong> —— 不再局限于单个 Kernel，而是考虑多个计算任务之间的关系。例如：</p>
+<ul>
+<li>MatMul 和 ReLU 能否融合？</li>
+<li>两个独立 Kernel 能否并发？</li>
+<li>是否可以消除中间 Tensor？</li>
+<li>是否可以跨算子复用计算结果？</li>
+</ul>
+<p>这一层主要改变计算图结构、Kernel 边界、数据流与执行依赖。</p>
+</li>
+</ul>
+<blockquote>
+<p><strong>GPU 优化本质上是在正确性约束下，重新组织计算、数据流和硬件调度，尽可能减少不必要的计算、数据搬运和等待。减少 FLOPs 只是其中一种手段，并不保证实际加速。</strong></p>
+</blockquote>
+<h2 id="zh-triton-与-cuda-c-的编译路径对比">Triton 与 CUDA C++ 的编译路径对比</h2>
+<p>以 NVIDIA GPU 为例，Triton 与 CUDA C++ 两条典型编译路径都可以经过 PTX，最终由目标架构后端生成机器指令（SASS）：</p>
+<p><img src="assets/triton-vs-cuda-compile-zh.png" alt="Triton 与 CUDA C++ 编译路径对比" /></p>
+<h2 id="zh-实例-1024-个数字的加法如何映射到线程层级">实例：1024 个数字的加法如何映射到线程层级？</h2>
+<p>假设我们要计算向量加法：</p>
+<div class="math-block">$$
+C_i = A_i + B_i,\qquad i = 0,\ldots,1023.
+$$</div>
+<p>假设每个 Thread 负责计算一个元素，并且每个 Block 分配 256 个 Thread，那么整个执行结构会展开为 <code>Grid (4 Blocks) → Block 1 (8 Warps) → Warp 0 (32 Threads)</code>：</p>
+<p><img src="assets/grid-block-warp-thread-zh.png" alt="1024 元素加法的 Grid、Block、Warp 与 Thread 映射结构" /></p>
+<h2 id="zh-这些线程如何在真实-gpu-上运行">这些线程如何在真实 GPU 上运行？</h2>
+<p>这才是理解执行层级的关键。GPU 内部有许多 SM（Streaming Multiprocessor），可以把 SM 理解为具备计算单元、寄存器、Shared Memory 和 Warp Scheduler 的硬件执行单元。</p>
+<p><img src="assets/gpu-sm-execution-zh.png" alt="GPU 与多 SM 上 Block 和 Warp 的驻留执行示意" /></p>
+<p>GPU 执行 Kernel 时大致发生以下五件事：</p>
+<ol>
+<li>Grid 中的 Block 被调度到可用 SM；</li>
+<li>一个 Block 在执行期间驻留在一个 SM 上；</li>
+<li>SM 将 Block 内的 Thread 组织成 Warp；</li>
+<li>Warp Scheduler 选择准备就绪的 Warp，向其发射指令；</li>
+<li>当某个 Warp 等待数据时，SM 可以调度其他就绪的 Warp，以隐藏延迟。</li>
+</ol>
+
+      </div>
+
+      <nav class="article-nav" aria-label="Post navigation">
+        <a href="../" data-lang-link data-en="← All posts" data-zh="← 返回全部文章">← All posts</a>
+        <div class="article-pager"><a href="../2026-11-06-cuda-kernel-paths/" data-lang-link data-en="← Newer: Two Paths of CUDA Kernel Optimization" data-zh="← 较新：算子优化的两条路径（CUDA）">← Newer: Two Paths of CUDA Kernel Optimization</a><a href="../2026-10-28-triton-vs-cuda-cpp/" data-lang-link data-en="Older: Core Distinctions Between Triton and CUDA C++ →" data-zh="较早：Triton 与 CUDA C++ 的核心区别 →">Older: Core Distinctions Between Triton and CUDA C++ →</a></div>
+      </nav>
+    </article>
+  </main>
+
+  <footer class="footer">
+    <span data-en="Da Chang · Shenzhen Institute of Advanced Technology, Chinese Academy of Sciences" data-zh="昌达 · 中国科学院深圳先进技术研究院">Da Chang · Shenzhen Institute of Advanced Technology, Chinese Academy of Sciences</span>
+    <a href="../../" data-lang-link data-en="← Academic Homepage" data-zh="← 返回个人主页">← Academic Homepage</a>
+  </footer>
+
+<script src="../assets/blog.js"></script>
+</body>
+</html>

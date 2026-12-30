@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Learning Rate Scaling Across Token Horizons — Da Chang</title>
+<meta name="description" content="Deriving power-law learning-rate horizon scaling from scale self-consistency and pairing it with a local quadratic fit in log learning rate to extrapolate optimal peak learning rates from short runs." />
+<link rel="canonical" href="https://maechd.github.io/blog/2026-09-03-lr-scaling/" />
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23FAF9F5'/%3E%3Crect x='2' y='2' width='60' height='60' rx='10' fill='none' stroke='%23215963' stroke-opacity='0.28' stroke-width='2'/%3E%3Ctext x='32' y='44' text-anchor='middle' font-family='Georgia,serif' font-size='36' font-weight='600' fill='%23215963'%3ED%3C/text%3E%3C/svg%3E" />
+<script>
+  if (new URLSearchParams(window.location.search).get("lang") === "zh") {
+    document.documentElement.classList.add("lang-pending");
+  }
+</script>
+<noscript><style>html.lang-pending body { visibility: visible !important; }</style></noscript>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.21/dist/katex.min.css" crossorigin="anonymous" />
+<link rel="stylesheet" href="../assets/blog.css" />
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.21/dist/katex.min.js" crossorigin="anonymous"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.21/dist/contrib/auto-render.min.js" crossorigin="anonymous"></script>
+</head>
+<body data-page-type="post" data-blog-base="../" data-home-href="../../" data-title-en="Learning Rate Scaling Across Token Horizons — Da Chang" data-title-zh="学习率 Scaling — 昌达 (Da Chang)">
+
+  <aside>
+    <div class="aside-inner">
+      <a class="author-card" href="../../" data-lang-link>
+        <div class="author-avatar">
+          <img src="../../img/me_v2.jpg" alt="Da Chang" />
+        </div>
+        <div class="author-name" data-en="Da Chang<small>昌达</small>" data-zh="昌 达<small>Da Chang</small>">Da Chang<small>昌达</small></div>
+      </a>
+
+      <div class="sidebar-section desktop-only">
+        <h2 class="sidebar-title" data-en="On this page" data-zh="本页目录">On this page</h2>
+        <div class="toc-list lang-pane desktop-toc" data-lang="en"><a href="#en-scale-self-consistency-and-power-laws">Scale Self-Consistency and Power Laws</a>
+<a href="#en-from-discrete-grids-to-a-continuous-optimum">From Discrete Grids to a Continuous Optimum</a>
+<a href="#en-practical-extrapolation-workflow">Practical Extrapolation Workflow</a>
+<a href="#en-references">References</a></div>
+        <div class="toc-list lang-pane desktop-toc" data-lang="zh" hidden><a href="#zh-尺度自洽性与幂律形式">尺度自洽性与幂律形式</a>
+<a href="#zh-从离散-grid-到连续最优学习率">从离散 Grid 到连续最优学习率</a>
+<a href="#zh-实践中的外推步骤">实践中的外推步骤</a>
+<a href="#zh-参考文献">参考文献</a></div>
+      </div>
+    </div>
+  </aside>
+
+  <main>
+    <nav class="top-nav" aria-label="Blog navigation">
+      <a href="../../" data-lang-link data-en="Home" data-zh="主页">Home</a>
+      <a href="../" data-lang-link data-en="Blog" data-zh="博客">Blog</a>
+      <button type="button" class="search-trigger" id="searchTrigger" aria-expanded="false" aria-controls="searchPanel" data-en="Search" data-zh="搜索">Search</button>
+      <div class="lang-switch" id="langSwitch" role="group" aria-label="Language">
+        <button type="button" data-set-lang="en" aria-pressed="true">EN</button>
+        <button type="button" data-set-lang="zh" aria-pressed="false">中文</button>
+      </div>
+    </nav>
+
+    <div class="search-panel" id="searchPanel" hidden>
+      <div class="search-input-wrap">
+        <input type="search" class="search-input" id="searchInput" autocomplete="off" placeholder="Search posts by title, topic, or keywords…" aria-label="Search blog posts" />
+      </div>
+      <p class="search-empty" id="searchEmpty" hidden></p>
+      <ul class="search-results" id="searchResults"></ul>
+    </div>
+
+    <article class="article-wrap">
+      <div class="byline">
+        <a class="byline-cat" href="../#optimization" data-lang-link data-en="Optimization &amp; Dynamics" data-zh="优化与训练动力学">Optimization &amp; Dynamics</a>
+        <span aria-hidden="true">·</span>
+        <time datetime="2026-09-03">2026-09-03</time>
+        <span aria-hidden="true">·</span>
+        <span data-en="5 min read" data-zh="约 5 分钟阅读">5 min read</span>
+      </div>
+
+      <h1 class="article-title" data-en="Learning Rate Scaling Across Token Horizons" data-zh="学习率 Scaling">Learning Rate Scaling Across Token Horizons</h1>
+
+      <details class="mobile-toc">
+        <summary data-en="On this page" data-zh="本页目录">On this page</summary>
+        <div class="toc-list lang-pane mobile-toc-list" data-lang="en"><a href="#en-scale-self-consistency-and-power-laws">Scale Self-Consistency and Power Laws</a>
+<a href="#en-from-discrete-grids-to-a-continuous-optimum">From Discrete Grids to a Continuous Optimum</a>
+<a href="#en-practical-extrapolation-workflow">Practical Extrapolation Workflow</a>
+<a href="#en-references">References</a></div>
+        <div class="toc-list lang-pane mobile-toc-list" data-lang="zh" hidden><a href="#zh-尺度自洽性与幂律形式">尺度自洽性与幂律形式</a>
+<a href="#zh-从离散-grid-到连续最优学习率">从离散 Grid 到连续最优学习率</a>
+<a href="#zh-实践中的外推步骤">实践中的外推步骤</a>
+<a href="#zh-参考文献">参考文献</a></div>
+      </details>
+
+      <div class="prose lang-pane" data-lang="en">
+<p>The question we want to think about is: as the training horizon grows, how does the optimal learning rate change?</p>
+<p>Scaling laws tell us that model size $N$, dataset size $D$, compute $C$, and loss often follow clean power-law relationships, such as</p>
+<div class="math-block">$$
+L = L_{\infty} + A N^{-\alpha} + B C^{-\beta}.
+$$</div>
+<p>What they do not directly answer is: for a fixed model, as the training horizon $D$ grows, how does the optimal learning rate $\eta^*$ evolve? Note that $\eta^*$ here does not refer to an entire schedule shape, but rather the peak learning rate under a fixed schedule family (such as warmup-cosine decay or warmup-stable-decay).</p>
+<p><strong>Does the optimal learning rate also obey its own scaling law?</strong></p>
+<blockquote>
+<p><strong>Motivation:</strong> Why does it matter to know how the optimal learning rate changes with horizon for the same model? In practice, we often do not know in advance how long a model will ultimately be trained, and training on more data takes vastly longer. Understanding this relationship allows us to extrapolate the optimal learning rate from short-horizon runs to long-horizon training—saving enormous trial-and-error cost. Combined with parameterization techniques like $\mu\mathrm{P}$, it also enables reliable predictions for larger models trained on larger datasets.</p>
+</blockquote>
+<blockquote>
+<p><strong>Method:</strong> How should we approach this? From first principles, we are often tempted to analyze a &quot;simple&quot; model—say, a 2-layer ReLU neural network. Unfortunately, such derivations tend to yield regime-dependent conclusions: formally valid under specific assumptions, yet leaving us unable to tell which regime real LLMs or ViTs actually inhabit during training.</p>
+</blockquote>
+<p>Rather than forcing $\eta^*(D)$ out of a toy model that may not match the true training regime, we can step back and ask a weaker question: what structural constraints must $\eta^*(D)$ at least satisfy?</p>
+<h2 id="en-scale-self-consistency-and-power-laws">Scale Self-Consistency and Power Laws</h2>
+<p>Just as standard scaling laws were discovered, we can sample optimal learning rates across short horizons, fit a principled functional form, and use it to guide long-horizon training.</p>
+<p>A natural starting assumption is: <strong>suppose the optimal learning rate depends only on $D$, and scaling the horizon to $cD$ changes $\eta^*$ by a factor depending only on $c$</strong>:</p>
+<div class="math-block">$$
+\frac{\eta^*(cD)}{\eta^*(D)} = g(c).
+$$</div>
+<p>Then it follows immediately that</p>
+<div class="math-block">$$
+\begin{aligned}
+\eta^*(c_1 c_2 D) &amp;= g(c_1c_2) \eta^*(D)\\
+&amp;= g(c_1)g(c_2) \eta^*(D),
+\end{aligned}
+$$</div>
+<p>which yields the functional equation</p>
+<div class="math-block">$$
+g(c_1 c_2) = g(c_1)g(c_2).
+$$</div>
+<p>This looks much like linearity—specifically, a form of &quot;multiplicative linearity.&quot; Under very mild regularity conditions (continuity, measurability, or local boundedness), any function $g$ satisfying this identity must be a power law:</p>
+<div class="math-block">$$
+g(c) = c^{-\beta}.
+$$</div>
+<p>A quick way to see this is to define</p>
+<div class="math-block">$$
+h(x) = \log g(e^x),
+$$</div>
+<p>which satisfies Cauchy's additive equation</p>
+<div class="math-block">$$
+h(x+y) = h(x) + h(y).
+$$</div>
+<p>Taking the linear solution $h(x) = kx$, we obtain</p>
+<div class="math-block">$$
+h(x) = \log g(e^x) = kx \Rightarrow g(e^x) = e^{kx} \Rightarrow g(c) = c^{k}, \quad \forall c&gt;0.
+$$</div>
+<p>Expecting the optimal learning rate to decrease (or stay non-increasing) as the horizon grows, we set</p>
+<div class="math-block">$$
+k=-\beta,\quad \beta\ge 0.
+$$</div>
+<p>Thus,</p>
+<div class="math-block">$$
+\eta^*(D) =\eta^*\left(\frac{D}{D_0}D_0\right) = \left(\frac{D}{D_0}\right)^{-\beta} \eta^*(D_0) = \underbrace{\eta^*(D_0) D_0^{\beta}}_{B} D^{-\beta}.
+$$</div>
+<blockquote>
+<p>Notice that we did <strong>not</strong> assume $\eta^*(D)$ is a power law. All we assumed is that multiplying the training horizon by a constant factor produces the same relative change in the optimal learning rate. The power law is a consequence of that assumption, not an input.</p>
+</blockquote>
+<p>Taking logarithms on both sides gives</p>
+<div class="math-block">$$
+\log \eta^* = \log B - \beta \log D.
+$$</div>
+<p>Once $B$ and $\beta$ are estimated, we obtain a clean relationship between $\eta^*$ and $D$.</p>
+<h2 id="en-from-discrete-grids-to-a-continuous-optimum">From Discrete Grids to a Continuous Optimum</h2>
+<p>There is still a practical catch: learning-rate sweeps are run on discrete grids. While a grid search finds the best tested point, discretization inevitably introduces error. In practice, we therefore pair horizon fitting with a smooth fit between final loss and learning rate.</p>
+<p>Consider the final loss at a fixed horizon $D$ as a function of $\eta$, and change variables to</p>
+<div class="math-block">$$
+x=\log \eta,
+$$</div>
+<p>writing</p>
+<div class="math-block">$$
+L_D(\eta)=\tilde L_D(x),\qquad x=\log\eta.
+$$</div>
+<p>Assuming the curve is smooth near the optimal log learning rate $x_D^\star$, a Taylor expansion around $x_D^\star$ gives</p>
+<div class="math-block">$$
+\tilde L_D(x) = \tilde L_D(x_D^\star) + \tilde L_D'(x_D^\star)(x-x_D^\star) + \frac{1}{2}\tilde L_D''(x_D^\star)(x-x_D^\star)^2+\cdots.
+$$</div>
+<p>Because $x_D^\star$ is a local minimum,</p>
+<div class="math-block">$$
+\tilde L_D'(x_D^\star)=0,
+$$</div>
+<p>so the lowest-order nontrivial term is quadratic:</p>
+<div class="math-block">$$
+\tilde L_D(x) \approx \tilde L_D(x_D^\star) + \frac{1}{2}\tilde L_D''(x_D^\star)(x-x_D^\star)^2.
+$$</div>
+<p>Expanding $(x-x_D^\star)^2 = x^2-2x_D^\star x+(x_D^\star)^2$, we naturally get</p>
+<div class="math-block">$$
+L_D(\eta) \approx a_D(\log\eta)^2+b_D\log\eta+c_D.
+$$</div>
+<p>Its origin is completely elementary: <strong>a second-order local approximation of $L$ in $\log\eta$ around the optimum, which immediately gives the continuous estimate $\log \eta_D^* = -\frac{b_D}{2a_D}$.</strong></p>
+<h2 id="en-practical-extrapolation-workflow">Practical Extrapolation Workflow</h2>
+<p>Putting both pieces together yields a simple workflow for horizon scaling of the optimal learning rate:</p>
+<ol>
+<li>Sweep a learning-rate range across several short-horizon training runs;</li>
+<li>Fit $L_D(\eta) \approx a_D(\log\eta)^2+b_D\log\eta+c_D$ at each fixed token horizon $D$ to estimate the continuous optimal learning rate $\eta_D^*$ accurately;</li>
+<li>Fit $\log \eta^* = \log B - \beta \log D$ across the short-horizon optima from step 2 to extrapolate $\eta^*$ to long-horizon runs.</li>
+</ol>
+<p>Note that we have not proved that the optimal learning rate <em>must</em> follow a power law with horizon—only that under the simplest scale self-consistency, a power law is practically the unique natural candidate. The real empirical question then boils down to a single parameter:</p>
+<div class="math-block">$$
+\beta\overset{?}{=}0.
+$$</div>
+<p>If the answer turns out to be close to $0$, then the whole question of &quot;how the optimal learning rate varies with training duration&quot; resolves into a far simpler and even more useful takeaway: <strong>$\eta^*(D)$ barely changes at all.</strong></p>
+<h2 id="en-references">References</h2>
+<ul>
+<li>Nayeon Kim, Hojin Lee, Yunju Bak, Jaesun Park, Boseop Kim (2026). <a href="https://arxiv.org/abs/2608.20061" target="_blank" rel="noopener"><em>Let's Scale Step by Step: Compute-Efficient Hyperparameter Transfer for Large-Scale Mixture-of-Experts</em></a>. arXiv:2608.20061.</li>
+<li>Johan Bjorck, Alon Benhaim, Vishrav Chaudhary, Furu Wei, Xia Song (2025). <a href="https://arxiv.org/abs/2409.19913" target="_blank" rel="noopener"><em>Scaling Optimal LR Across Token Horizons</em></a>. ICLR 2025.</li>
+</ul>
+
+      </div>
+
+      <div class="prose lang-pane" data-lang="zh" hidden>
+<p>我们所思考的问题是：随着 horizon 不断增大，最优学习率会如何变化？</p>
+<p>Scaling Laws 告诉我们，模型规模 $N$、数据量 $D$、计算量 $C$ 与 loss 的变化往往呈现出简单的幂律结构，比如</p>
+<div class="math-block">$$
+L = L_{\infty} + A N^{-\alpha} + B C^{-\beta}.
+$$</div>
+<p>然而它没有回答的是：对于同一个模型，随着训练 horizon 不断增大，也就是 $D$ 不断增大，训练的 $\eta^*$ 会如何变化？需要注意的是，这里面的 $\eta^*$ 并非指一整个学习率调度，而往往指确定的学习率调度（warmup-cosine decay / warmup-stable-decay 等）下的峰值学习率。</p>
+<p><strong>那么 optimal learning rate 是否也存在自己的 scaling laws？</strong></p>
+<blockquote>
+<p><strong>Motivation</strong>：为什么知道 horizon 增大后，同一个模型训练的最优学习率变化很重要？因为在实践中，我们往往无法预先知道到底要训多久，而训的数据量越大，需要的时间越久。理解了这个问题，就能够通过短期的训练最优学习率合理外推到长期训练的最优学习率中，从而节约大量长期训练的试错成本；并且随着与 $\mu\mathrm{P}$ 等参数化技术搭配使用，还可以对更大规模、更大数据量的训练做更多的合理预测。</p>
+</blockquote>
+<blockquote>
+<p><strong>Method</strong>：如何做呢？从第一性原理出发，我们往往想要用一些“简单”的建模，例如 2-layer ReLU 激活神经网络来推导。然而不幸的是，往往这种推导会得到一些与“regime”相关的结论——也就是说，它是一种 formal 正确但总需要限定在一定条件中的结论；可问题是，我们怎么知道真实的 LLM、ViT 等等的训练是处在什么条件中的？</p>
+</blockquote>
+<p>与其强行从一个未必对应真实训练 regime 的 toy model 中推出 $\eta^*(D)$，不如退一步，只问：$\eta^*(D)$ 至少应该满足什么结构性的约束？</p>
+<h2 id="zh-尺度自洽性与幂律形式">尺度自洽性与幂律形式</h2>
+<p>因此，我们可以采用的做法正如 scaling laws 的来历一样：直接做短期最优学习率的采样，通过采样拟合适合的函数，根据该函数来指导长期训练。</p>
+<p>一个典型的做法是：<strong>假设最优学习率只与 $D$ 有关，且扩展到 $cD$ 之后的变化只与 $c$ 有关</strong>：</p>
+<div class="math-block">$$
+\frac{\eta^*(cD)}{\eta^*(D)} = g(c).
+$$</div>
+<p>那么我们可以推导出：</p>
+<div class="math-block">$$
+\begin{aligned}
+\eta^*(c_1 c_2 D) &amp;= g(c_1c_2) \eta^*(D)\\
+&amp;= g(c_1)g(c_2) \eta^*(D),
+\end{aligned}
+$$</div>
+<p>从而我们可以得到一个函数关系：</p>
+<div class="math-block">$$
+g(c_1 c_2) = g(c_1)g(c_2).
+$$</div>
+<p>这个定义其实很容易让人想起“线性”的定义，某种程度上它是一种“乘法线性”，而满足这个关系的 $g$ 函数在连续、可测或者局部有界等非常弱的正则条件下必然是 power 形式，即</p>
+<div class="math-block">$$
+g(c) = c^{-\beta}.
+$$</div>
+<p>简单的解释是：令</p>
+<div class="math-block">$$
+h(x) = \log g(e^x),
+$$</div>
+<p>那么</p>
+<div class="math-block">$$
+h(x+y) = h(x) + h(y).
+$$</div>
+<p>通常我们可以设 $h(x) = kx$ 是一个线性函数，这样上式自然成立，因此最后就有：</p>
+<div class="math-block">$$
+h(x) = \log g(e^x) = kx \Rightarrow g(e^x) = e^{kx} \Rightarrow g(c) = c^{k}, \quad \forall c&gt;0.
+$$</div>
+<p>接着，我们预期 horizon 越大，最优学习率可能越小，所以我们就可以设</p>
+<div class="math-block">$$
+k=-\beta,\quad \beta\ge 0.
+$$</div>
+<p>从而，我们有</p>
+<div class="math-block">$$
+\eta^*(D) =\eta^*\left(\frac{D}{D_0}D_0\right) = \left(\frac{D}{D_0}\right)^{-\beta} \eta^*(D_0) = \underbrace{\eta^*(D_0) D_0^{\beta}}_{B} D^{-\beta}.
+$$</div>
+<blockquote>
+<p>注意，我们并没有假设 $\eta^*(D)$ 是 power law。我们真正假设的只是：将训练 horizon 放大相同比例，对最优学习率产生的相对影响也是相同的。Power law 是这个假设的结果，而不是输入。</p>
+</blockquote>
+<p>接着两边取 $\log$，我们有：</p>
+<div class="math-block">$$
+\log \eta^* = \log B - \beta \log D.
+$$</div>
+<p>根据这个公式，我们确定了 $B, D, \beta$ 之后就可以拟合一条关于 $\eta^*$ 与 $D$ 的关系了。</p>
+<h2 id="zh-从离散-grid-到连续最优学习率">从离散 Grid 到连续最优学习率</h2>
+<p>但有个问题是，我们通常做 lr sweep 是做离散的学习率点，也就是说我们通常只在一个 grid 中扫描一个 range 的学习率。虽然我们通常能得到一个最好的学习率，但这个学习率是离散点扫出来的，多多少少带点误差。因此实践中，我们往往会继续增加一个最优 loss 与最优学习率的拟合。</p>
+<p>考虑一个损失函数，同样假设它只与 $\eta$ 有关，那么我们可以很自然地对它做一个近似，出发点是把变量换成</p>
+<div class="math-block">$$
+x=\log \eta.
+$$</div>
+<p>然后把固定 horizon $D$ 下的最终 loss 看成 $x$ 的函数：</p>
+<div class="math-block">$$
+L_D(\eta)=\tilde L_D(x),\qquad x=\log\eta.
+$$</div>
+<p>如果最优学习率附近这条曲线足够光滑，那么在最优点 $x_D^\star$ 附近做 Taylor 展开：</p>
+<div class="math-block">$$
+\tilde L_D(x) = \tilde L_D(x_D^\star) + \tilde L_D'(x_D^\star)(x-x_D^\star) + \frac{1}{2}\tilde L_D''(x_D^\star)(x-x_D^\star)^2+\cdots.
+$$</div>
+<p>因为 $x_D^\star$ 是局部最优点，</p>
+<div class="math-block">$$
+\tilde L_D'(x_D^\star)=0.
+$$</div>
+<p>所以最低阶非平凡项就是二次项：</p>
+<div class="math-block">$$
+\tilde L_D(x) \approx \tilde L_D(x_D^\star) + \frac{1}{2}\tilde L_D''(x_D^\star)(x-x_D^\star)^2.
+$$</div>
+<p>把平方展开：</p>
+<div class="math-block">$$
+(x-x_D^\star)^2 = x^2-2x_D^\star x+(x_D^\star)^2,
+$$</div>
+<p>于是自然可以写成</p>
+<div class="math-block">$$
+L_D(\eta) \approx a_D(\log\eta)^2+b_D\log\eta+c_D.
+$$</div>
+<p>所以它的来源非常朴素：<strong>对 $L$ 关于 $\log\eta$ 在最优点附近做二阶局部近似，因此连续意义下的最优学习率可以直接由 $\log \eta_D^* = - \frac{b_D}{2a_D}$ 得出。</strong></p>
+<h2 id="zh-实践中的外推步骤">实践中的外推步骤</h2>
+<p>因此最后我们在实践中就可以通过以下几个步骤完成最优学习率在 horizon 上的 scaling：</p>
+<ol>
+<li>扫描一个 lr range 与多个短期训练任务；</li>
+<li>拟合 $L_D(\eta) \approx a_D(\log\eta)^2+b_D\log\eta+c_D$，得到固定数据量 $D$ 下损失与学习率的函数曲线，这个曲线能够“较为精确地”预测出当前固定数据量 $D$ 下的最优学习率；</li>
+<li>接着，拟合 $\log \eta^* = \log B - \beta \log D$，得到第 2 步最优学习率与可变数据量 $D$ 的函数曲线，用于预测长期任务。</li>
+</ol>
+<p>到这里，我们并没有证明最优学习率一定随着 horizon 按 power law 变化。我们只是发现：如果 horizon scaling 具有最简单的尺度自洽性，那么 power law 几乎是唯一自然的候选。而真正需要实验回答的问题，则变成了一个参数：</p>
+<div class="math-block">$$
+\beta\overset{?}{=}0.
+$$</div>
+<p>如果答案接近 $0$，那么所谓“最优学习率随训练时长变化”的问题，最后可能得到一个更简单、也更有用的答案：<strong>$\eta^*(D)$ 其实不怎么变。</strong></p>
+<h2 id="zh-参考文献">参考文献</h2>
+<ul>
+<li>Nayeon Kim, Hojin Lee, Yunju Bak, Jaesun Park, Boseop Kim (2026). <a href="https://arxiv.org/abs/2608.20061" target="_blank" rel="noopener"><em>Let's Scale Step by Step: Compute-Efficient Hyperparameter Transfer for Large-Scale Mixture-of-Experts</em></a>. arXiv:2608.20061.</li>
+<li>Johan Bjorck, Alon Benhaim, Vishrav Chaudhary, Furu Wei, Xia Song (2025). <a href="https://arxiv.org/abs/2409.19913" target="_blank" rel="noopener"><em>Scaling Optimal LR Across Token Horizons</em></a>. ICLR 2025.</li>
+</ul>
+
+      </div>
+
+      <nav class="article-nav" aria-label="Post navigation">
+        <a href="../" data-lang-link data-en="← All posts" data-zh="← 返回全部文章">← All posts</a>
+        <div class="article-pager"><a href="../2026-09-13-fixed-depth-and-thinking-time/" data-lang-link data-en="← Newer: Why Is a Model&#x27;s Thinking Time Limited by Fixed Depth?" data-zh="← 较新：为什么说模型的思考时间会被固定层数限制？">← Newer: Why Is a Model&#x27;s Thinking Time Limited by Fixed Depth?</a><a href="../2026-09-01-steepest-descent-spaces/" data-lang-link data-en="Older: Steepest Descent: Parameter Space and Feature Space →" data-zh="较早：最速下降：参数空间与特征空间 →">Older: Steepest Descent: Parameter Space and Feature Space →</a></div>
+      </nav>
+    </article>
+  </main>
+
+  <footer class="footer">
+    <span data-en="Da Chang · Shenzhen Institute of Advanced Technology, Chinese Academy of Sciences" data-zh="昌达 · 中国科学院深圳先进技术研究院">Da Chang · Shenzhen Institute of Advanced Technology, Chinese Academy of Sciences</span>
+    <a href="../../" data-lang-link data-en="← Academic Homepage" data-zh="← 返回个人主页">← Academic Homepage</a>
+  </footer>
+
+<script src="../assets/blog.js"></script>
+</body>
+</html>

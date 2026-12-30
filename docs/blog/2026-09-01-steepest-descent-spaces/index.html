@@ -1,0 +1,727 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Steepest Descent: Parameter Space and Feature Space — Da Chang</title>
+<meta name="description" content="Starting from the descent lemma under general norms, unifying SGD, SignSGD, and Muon through parameter-space geometry, and extending steepest descent to feature space via Jacobian pullback." />
+<link rel="canonical" href="https://maechd.github.io/blog/2026-09-01-steepest-descent-spaces/" />
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23FAF9F5'/%3E%3Crect x='2' y='2' width='60' height='60' rx='10' fill='none' stroke='%23215963' stroke-opacity='0.28' stroke-width='2'/%3E%3Ctext x='32' y='44' text-anchor='middle' font-family='Georgia,serif' font-size='36' font-weight='600' fill='%23215963'%3ED%3C/text%3E%3C/svg%3E" />
+<script>
+  if (new URLSearchParams(window.location.search).get("lang") === "zh") {
+    document.documentElement.classList.add("lang-pending");
+  }
+</script>
+<noscript><style>html.lang-pending body { visibility: visible !important; }</style></noscript>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.21/dist/katex.min.css" crossorigin="anonymous" />
+<link rel="stylesheet" href="../assets/blog.css" />
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.21/dist/katex.min.js" crossorigin="anonymous"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.21/dist/contrib/auto-render.min.js" crossorigin="anonymous"></script>
+</head>
+<body data-page-type="post" data-blog-base="../" data-home-href="../../" data-title-en="Steepest Descent: Parameter Space and Feature Space — Da Chang" data-title-zh="最速下降：参数空间与特征空间 — 昌达 (Da Chang)">
+
+  <aside>
+    <div class="aside-inner">
+      <a class="author-card" href="../../" data-lang-link>
+        <div class="author-avatar">
+          <img src="../../img/me_v2.jpg" alt="Da Chang" />
+        </div>
+        <div class="author-name" data-en="Da Chang<small>昌达</small>" data-zh="昌 达<small>Da Chang</small>">Da Chang<small>昌达</small></div>
+      </a>
+
+      <div class="sidebar-section desktop-only">
+        <h2 class="sidebar-title" data-en="On this page" data-zh="本页目录">On this page</h2>
+        <div class="toc-list lang-pane desktop-toc" data-lang="en"><a href="#en-steepest-descent">Steepest Descent</a>
+<a href="#en-geometry-gradient-descent" class="toc-sub">$L_2$ Geometry: Gradient Descent</a>
+<a href="#en-geometry-sign-descent" class="toc-sub">$L_\infty$ Geometry: Sign Descent</a>
+<a href="#en-spectral-norm-geometry-orthogonalized-descent" class="toc-sub">Spectral-Norm Geometry: Orthogonalized Descent</a>
+<a href="#en-from-parameter-space-to-feature-space">From Parameter Space to Feature Space</a>
+<a href="#en-feature-space-steepest-descent" class="toc-sub">Feature-Space Steepest Descent</a>
+<a href="#en-references">References</a></div>
+        <div class="toc-list lang-pane desktop-toc" data-lang="zh" hidden><a href="#zh-最速下降">最速下降</a>
+<a href="#zh-几何-gradient-descent" class="toc-sub">$L_2$ 几何：Gradient Descent</a>
+<a href="#zh-几何-sign-descent" class="toc-sub">$L_\infty$ 几何：Sign Descent</a>
+<a href="#zh-谱范数几何-orthogonalized-descent" class="toc-sub">谱范数几何：Orthogonalized Descent</a>
+<a href="#zh-从参数空间到特征空间">从参数空间到特征空间</a>
+<a href="#zh-feature-space-steepest-descent" class="toc-sub">Feature-space Steepest Descent</a>
+<a href="#zh-参考文献">参考文献</a></div>
+      </div>
+    </div>
+  </aside>
+
+  <main>
+    <nav class="top-nav" aria-label="Blog navigation">
+      <a href="../../" data-lang-link data-en="Home" data-zh="主页">Home</a>
+      <a href="../" data-lang-link data-en="Blog" data-zh="博客">Blog</a>
+      <button type="button" class="search-trigger" id="searchTrigger" aria-expanded="false" aria-controls="searchPanel" data-en="Search" data-zh="搜索">Search</button>
+      <div class="lang-switch" id="langSwitch" role="group" aria-label="Language">
+        <button type="button" data-set-lang="en" aria-pressed="true">EN</button>
+        <button type="button" data-set-lang="zh" aria-pressed="false">中文</button>
+      </div>
+    </nav>
+
+    <div class="search-panel" id="searchPanel" hidden>
+      <div class="search-input-wrap">
+        <input type="search" class="search-input" id="searchInput" autocomplete="off" placeholder="Search posts by title, topic, or keywords…" aria-label="Search blog posts" />
+      </div>
+      <p class="search-empty" id="searchEmpty" hidden></p>
+      <ul class="search-results" id="searchResults"></ul>
+    </div>
+
+    <article class="article-wrap">
+      <div class="byline">
+        <a class="byline-cat" href="../#optimization" data-lang-link data-en="Optimization &amp; Dynamics" data-zh="优化与训练动力学">Optimization &amp; Dynamics</a>
+        <span aria-hidden="true">·</span>
+        <time datetime="2026-09-01">2026-09-01</time>
+        <span aria-hidden="true">·</span>
+        <span data-en="8 min read" data-zh="约 8 分钟阅读">8 min read</span>
+      </div>
+
+      <h1 class="article-title" data-en="Steepest Descent: Parameter Space and Feature Space" data-zh="最速下降：参数空间与特征空间">Steepest Descent: Parameter Space and Feature Space</h1>
+
+      <details class="mobile-toc">
+        <summary data-en="On this page" data-zh="本页目录">On this page</summary>
+        <div class="toc-list lang-pane mobile-toc-list" data-lang="en"><a href="#en-steepest-descent">Steepest Descent</a>
+<a href="#en-geometry-gradient-descent" class="toc-sub">$L_2$ Geometry: Gradient Descent</a>
+<a href="#en-geometry-sign-descent" class="toc-sub">$L_\infty$ Geometry: Sign Descent</a>
+<a href="#en-spectral-norm-geometry-orthogonalized-descent" class="toc-sub">Spectral-Norm Geometry: Orthogonalized Descent</a>
+<a href="#en-from-parameter-space-to-feature-space">From Parameter Space to Feature Space</a>
+<a href="#en-feature-space-steepest-descent" class="toc-sub">Feature-Space Steepest Descent</a>
+<a href="#en-references">References</a></div>
+        <div class="toc-list lang-pane mobile-toc-list" data-lang="zh" hidden><a href="#zh-最速下降">最速下降</a>
+<a href="#zh-几何-gradient-descent" class="toc-sub">$L_2$ 几何：Gradient Descent</a>
+<a href="#zh-几何-sign-descent" class="toc-sub">$L_\infty$ 几何：Sign Descent</a>
+<a href="#zh-谱范数几何-orthogonalized-descent" class="toc-sub">谱范数几何：Orthogonalized Descent</a>
+<a href="#zh-从参数空间到特征空间">从参数空间到特征空间</a>
+<a href="#zh-feature-space-steepest-descent" class="toc-sub">Feature-space Steepest Descent</a>
+<a href="#zh-参考文献">参考文献</a></div>
+      </details>
+
+      <div class="prose lang-pane" data-lang="en">
+<p>To talk about steepest descent, we first have to revisit where &quot;descent&quot; comes from. In optimization, suppose the objective function $f$ is $L$-smooth. In the familiar Euclidean space, this means</p>
+<div class="math-block">$$
+\|\nabla f(y)-\nabla f(x)\| \le L \|y-x\|.
+$$</div>
+<p>From this follows the well-known <strong>descent lemma</strong>:</p>
+<div class="math-block">$$
+f(y) \le f(x) + \langle \nabla f(x) , y-x\rangle + \frac{L}{2}\|y-x\|^2 .
+$$</div>
+<p>The right-hand side can be viewed as a local quadratic upper bound on $f(y)$. Many optimization algorithms can be understood through how they minimize this upper bound. For gradient descent, substituting $x=x_t$ and $y=x_{t+1}$ gives</p>
+<div class="math-block">$$
+f(x_{t+1}) \le f(x_t) + \langle \nabla f(x_t) , x_{t+1}-x_t\rangle + \frac{L}{2}\|x_{t+1}-x_t\|^2 .
+$$</div>
+<p>Since our goal is to make the next function value as small as possible, a natural choice is to minimize this upper bound directly:</p>
+<div class="math-block">$$
+x_{t+1} = \arg \min_{x_{t+1}} \left\{ f(x_t) + \langle \nabla f(x_t) , x_{t+1}-x_t\rangle + \frac{L}{2}\|x_{t+1}-x_t\|^2 \right\}.
+$$</div>
+<p>Because $f(x_t)$ does not depend on $x_{t+1}$, this reduces to</p>
+<div class="math-block">$$
+x_{t+1} = \arg \min_{x_{t+1}} \left\{ \langle \nabla f(x_t) , x_{t+1}-x_t\rangle + \frac{L}{2}\|x_{t+1}-x_t\|^2 \right\}.
+$$</div>
+<p>Setting the derivative to zero yields</p>
+<div class="math-block">$$
+\nabla f(x_t) + L (x_{t+1} - x_t) = 0 \Rightarrow x_{t+1} = x_t - \frac{1}{L}\nabla f(x_t).
+$$</div>
+<p>This provides a clean derivation of gradient descent.</p>
+<p>Yet a subtle question hides right here: <strong>why must we use the $L_2$ norm?</strong></p>
+<p>The derivation above produced ordinary gradient descent not because the negative gradient is intrinsically the only valid descent direction, but because we chose $\|x-x_t\|_2^2$ to measure the cost of a single update step.</p>
+<p>Change the geometry, and the picture changes. More generally, if we endow the parameter space with an arbitrary norm $\|\cdot\|$ instead of restricting it to $L_2$, we first need to ask whether the descent lemma still holds.</p>
+<p>Notice that the key quantity we need to control in deriving the descent lemma is an inner product of the form</p>
+<div class="math-block">$$
+\langle \nabla f(y)-\nabla f(x),\,y-x\rangle.
+$$</div>
+<p>In $L_2$ space, we simply invoke the Cauchy–Schwarz inequality:</p>
+<div class="math-block">$$
+\langle g,\Delta\rangle \le \|g\|_2\|\Delta\|_2.
+$$</div>
+<p>Under a general norm $\|\cdot\|$, however, the norm paired with it is no longer necessarily the same one. We therefore define its <strong>dual norm</strong>:</p>
+<div class="math-block">$$
+\|g\|_* = \max_{\|\Delta\|\le 1} \langle g,\Delta\rangle.
+$$</div>
+<p>By definition, it immediately satisfies</p>
+<div class="math-block">$$
+\langle g,\Delta\rangle \le \|g\|_*\|\Delta\|.
+$$</div>
+<p>Hence, if parameter displacements $y-x$ are measured in $\|\cdot\|$, gradient variations should naturally be measured in the dual norm $\|\cdot\|_*$.</p>
+<p>The $L$-smoothness condition under a general norm then reads</p>
+<div class="math-block">$$
+\|\nabla f(y)-\nabla f(x)\|_* \le L\|y-x\|,
+$$</div>
+<p>under which the descent lemma remains intact:</p>
+<div class="math-block">$$
+f(y) \le f(x) + \langle\nabla f(x),y-x\rangle + \frac{L}{2}\|y-x\|^2.
+$$</div>
+<p>What changes is purely how we measure &quot;distance&quot; in parameter space. Setting</p>
+<div class="math-block">$$
+\Delta_t=x_{t+1}-x_t,
+$$</div>
+<p>the update step takes the unified form</p>
+<div class="math-block">$$
+\Delta_t = \arg\min_{\Delta} \left\{ \langle\nabla f(x_t),\Delta\rangle + \frac{L}{2}\|\Delta\|^2 \right\}.
+$$</div>
+<p>Under $L_2$ geometry, where $\|\Delta\|=\|\Delta\|_2$, the solution is precisely</p>
+<div class="math-block">$$
+\Delta_t = -\frac{1}{L}\nabla f(x_t),
+$$</div>
+<p>which is standard gradient descent. Once we change the norm in $\frac{L}{2}\|\Delta\|^2$, our definition of &quot;how large a step is&quot; changes, and the optimal update $\Delta_t$ changes accordingly.</p>
+<p>In other words, <strong>the gradient itself has not changed; what changes is how we define step size—and once the geometry of the space changes, the &quot;steepest descent direction&quot; changes with it.</strong></p>
+<p>This leads directly to steepest descent.</p>
+<h2 id="en-steepest-descent">Steepest Descent</h2>
+<p>For neural network parameters $x$, following the derivation above, the subproblem we solve at each step is</p>
+<div class="math-block">$$
+\arg\min_{\|\Delta\|\le \rho} \left\{ \langle \nabla f(x_t),\Delta\rangle +\frac{L}{2}\|\Delta\|^2 \right\} .
+$$</div>
+<p>Write $g_t=\nabla f(x_t)$. Under the prescribed parameter-space geometry $\|\cdot\|$, we seek a step that reduces the first-order model as much as possible without straying too far from the current iterate. Different norms define different notions of &quot;steepest.&quot; By definition of the dual norm,</p>
+<div class="math-block">$$
+\|g_t\|_*=\max_{\|v\|\le1} \langle g_t,v\rangle.
+$$</div>
+<p>Thus, the unit direction achieving the greatest linear decrease is given by</p>
+<div class="math-block">$$
+v_t^\star \in \arg\max_{\|v\|\le1} \langle g_t,v\rangle .
+$$</div>
+<p>The steepest descent update can then be written concisely as</p>
+<div class="math-block">$$
+\Delta_t = -\min\left\{ \frac{\|g_t\|_*}{L},\rho \right\} v_t^\star.
+$$</div>
+<p>What determines the update direction is entirely the norm chosen for parameter space.</p>
+<h3 id="en-geometry-gradient-descent">$L_2$ Geometry: Gradient Descent</h3>
+<p>If parameter space uses the Euclidean norm (vector $\ell_2$ norm or matrix Frobenius norm),</p>
+<div class="math-block">$$
+\|\Delta\|=\|\Delta\|_2,
+$$</div>
+<p>its dual norm is again the $L_2$ norm. By Cauchy–Schwarz,</p>
+<div class="math-block">$$
+\max_{\|v\|_2\le1} \langle g_t , v\rangle = \|g_t\|_2,
+$$</div>
+<p>with optimal direction</p>
+<div class="math-block">$$
+v_t^\star=\frac{g_t}{\|g_t\|_2}.
+$$</div>
+<p>When the trust-region constraint is inactive,</p>
+<div class="math-block">$$
+\Delta_t = -\frac{\|g_t\|_2}{L}\cdot \frac{g_t}{\|g_t\|_2} = -\frac{g_t}{L}.
+$$</div>
+<p>This is ordinary gradient descent. The negative gradient is the &quot;steepest descent direction&quot; not by any inherent privilege of the gradient, but simply because we implicitly assumed Euclidean geometry in parameter space.</p>
+<h3 id="en-geometry-sign-descent">$L_\infty$ Geometry: Sign Descent</h3>
+<p>If we switch to the infinity norm</p>
+<div class="math-block">$$
+\|\Delta\|_\infty,
+$$</div>
+<p>its dual norm is the $L_1$ norm. The direction subproblem becomes</p>
+<div class="math-block">$$
+\max_{\|v\|_\infty\le1} \langle g_t , v\rangle = \|g_t\|_1.
+$$</div>
+<p>Since every coordinate satisfies $|v_{t,i}|\le 1$, the optimal choice is clearly</p>
+<div class="math-block">$$
+v_{t,i}^\star = \operatorname{sign}(g_{t,i}),
+$$</div>
+<p>which is exactly the update direction of SignSGD. When the constraint is inactive, the steepest descent step is</p>
+<div class="math-block">$$
+\Delta_t = -\frac{\|g_t\|_1}{L}\operatorname{sign}(g_t).
+$$</div>
+<h3 id="en-spectral-norm-geometry-orthogonalized-descent">Spectral-Norm Geometry: Orthogonalized Descent</h3>
+<p>When parameters are matrices, we can define geometry directly in matrix space. Let $G_t\in\mathbb{R}^{m\times n}$ be the gradient matrix, and equip the space with the spectral norm $\|\Delta\|_{\mathrm{op}}=\sigma_{\max}(\Delta)$. Its dual norm is the nuclear norm:</p>
+<div class="math-block">$$
+\|G_t\|_{\mathrm{nuc}}=\sum_i\sigma_i(G_t).
+$$</div>
+<p>The steepest descent direction satisfies</p>
+<div class="math-block">$$
+V_t^\star \in \arg\max_{\|V\|_{\mathrm{op}}\le1} \langle G_t,V\rangle_F.
+$$</div>
+<p>Take the SVD of the gradient:</p>
+<div class="math-block">$$
+G_t=P_t\Sigma_tQ_t^\top.
+$$</div>
+<p>By von Neumann's trace inequality,</p>
+<div class="math-block">$$
+\langle G_t,V\rangle_F \le \sum_i\sigma_i(G_t),
+$$</div>
+<p>with equality attained precisely when</p>
+<div class="math-block">$$
+V_t^\star=P_tQ_t^\top.
+$$</div>
+<p>Hence, the steepest descent direction under spectral-norm geometry is the polar factor of the gradient matrix. The full update is</p>
+<div class="math-block">$$
+\Delta_t = -\min\left\{ \frac{\|G_t\|_{\mathrm{nuc}}}{L}, \rho \right\} P_tQ_t^\top.
+$$</div>
+<p>Focusing on direction alone gives</p>
+<div class="math-block">$$
+\Delta_t\propto-P_tQ_t^\top,
+$$</div>
+<p>which is the core form of Muon's orthogonalized update. SGD, SignSGD, and Muon therefore sit neatly under a single unified view:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Parameter-Space Geometry</th>
+<th>Dual Norm</th>
+<th>Steepest Descent Direction</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>$\|\cdot\|_2$</td>
+<td>$\|\cdot\|_2$</td>
+<td>$-g$</td>
+</tr>
+<tr>
+<td>$\|\cdot\|_\infty$</td>
+<td>$\|\cdot\|_1$</td>
+<td>$-\operatorname{sign}(g)$</td>
+</tr>
+<tr>
+<td>$\|\cdot\|_{\mathrm{op}}$</td>
+<td>$\|\cdot\|_{\mathrm{nuc}}$</td>
+<td>$-PQ^\top$</td>
+</tr>
+</tbody>
+</table></div>
+<p>From this viewpoint, &quot;gradient descent&quot; is merely a special case of a more general principle:</p>
+<div class="math-block">$$
+v^\star \in \arg\max_{\|v\|\le1} \langle g,v\rangle.
+$$</div>
+<p>Given a geometry on parameter space, we find the unit-ball direction most aligned with the gradient and step in the opposite direction. More precisely: <strong>the negative gradient is not naturally the steepest descent direction; it only happens to be so under $L_2$ geometry.</strong> Change the geometry, and the steepest descent direction changes with it. SGD, SignSGD, and Muon are simply three concrete instances of this principle.</p>
+<h2 id="en-from-parameter-space-to-feature-space">From Parameter Space to Feature Space</h2>
+<p>Up to this point, we have implicitly assumed one thing: <strong>the size of an update is measured by the change in the parameters themselves, $\Delta W$.</strong> For a matrix weight $W$, whether we use SGD, SignSGD, or Muon, we have been working with parameter-space geometries such as</p>
+<div class="math-block">$$
+\|\Delta W\|_F,\qquad \|\Delta W\|_\infty,\qquad \|\Delta W\|_{\mathrm{op}}.
+$$</div>
+<p>For a neural network, however, parameters are not the end object being consumed. Parameters matter because they act on inputs to produce features.</p>
+<p>Consider the simplest linear layer</p>
+<div class="math-block">$$
+H=WX,
+$$</div>
+<p>where $X\in\mathbb{R}^{n\times B}$ denotes input features and $W\in\mathbb{R}^{m\times n}$ is the weight matrix. A parameter update</p>
+<div class="math-block">$$
+W\rightarrow W+\Delta W
+$$</div>
+<p>actually affects the network through the feature change</p>
+<div class="math-block">$$
+\Delta H=\Delta W X.
+$$</div>
+<p>This immediately exposes a limitation of parameter-space geometry:</p>
+<blockquote>
+<p>Two parameter updates $\Delta W$ of identical size can induce vastly different changes in representations when acting on different features $X$.</p>
+</blockquote>
+<p>Accordingly, perhaps what we should really constrain is not how far the parameters move, but <strong>how far the network's features move</strong>. This leads naturally from parameter-space steepest descent to feature-space steepest descent.</p>
+<h3 id="en-feature-space-steepest-descent">Feature-Space Steepest Descent</h3>
+<p>In the simplest case, we measure feature movement using the Frobenius norm:</p>
+<div class="math-block">$$
+\|\Delta W\|_X^2 \triangleq \frac{1}{B}\|\Delta W X\|_F^2.
+$$</div>
+<p>Let the empirical covariance of the input features be</p>
+<div class="math-block">$$
+C_X=\frac{1}{B}XX^\top.
+$$</div>
+<p>Then</p>
+<div class="math-block">$$
+\|\Delta W\|_X^2 = \operatorname{tr} \left( \Delta W C_X\Delta W^\top \right).
+$$</div>
+<p>The parameter-space steepest descent problem</p>
+<div class="math-block">$$
+\min_{\Delta W} \left\{ \langle G,\Delta W\rangle_F + \frac{L}{2}\|\Delta W\|_F^2 \right\}
+$$</div>
+<p>therefore becomes</p>
+<div class="math-block">$$
+\min_{\Delta W} \left\{ \langle G,\Delta W\rangle_F + \frac{L}{2B}\|\Delta W X\|_F^2 \right\}.
+$$</div>
+<p>Taking the derivative with respect to $\Delta W$ gives</p>
+<div class="math-block">$$
+G+L\Delta W C_X=0.
+$$</div>
+<p>If $C_X$ is invertible, then</p>
+<div class="math-block">$$
+\Delta W^\star = -\frac{1}{L}G C_X^{-1}.
+$$</div>
+<p>More generally, using the pseudoinverse,</p>
+<div class="math-block">$$
+\Delta W^\star = -\frac{1}{L}G C_X^\dagger.
+$$</div>
+<p>Something remarkable emerges immediately:</p>
+<div class="math-block">$$
+\text{Feature-space steepest descent} \quad\Longrightarrow\quad G(XX^\top)^\dagger.
+$$</div>
+<p>Once we shift from demanding &quot;small parameter change&quot; to demanding &quot;small feature change induced by the parameters,&quot; the input feature covariance enters the optimizer automatically. If</p>
+<div class="math-block">$$
+XX^\top\propto I,
+$$</div>
+<p>meaning the features are already approximately isotropic, then</p>
+<div class="math-block">$$
+G(XX^\top)^{-1}\propto G,
+$$</div>
+<p>and feature-space steepest descent reduces back to ordinary gradient descent. Conversely, when different feature directions have very different scales or strong correlations, ordinary gradient descent treats them uniformly in parameter space, whereas feature-space steepest descent rescales them via $XX^\top$.</p>
+<p>The distinction between the two perspectives can be distilled into one sentence:</p>
+<blockquote>
+<p><strong>Parameter-space steepest descent asks &quot;what is the most cost-effective way to change the parameters?&quot; whereas feature-space steepest descent asks &quot;what is the most cost-effective way to change the network's representations?&quot;</strong></p>
+</blockquote>
+<p>More generally, let $h(\theta)$ denote some intermediate representation in the network. Locally around $\theta$,</p>
+<div class="math-block">$$
+\Delta h \approx J_\theta\Delta\theta,
+$$</div>
+<p>where $J_\theta=\frac{\partial h}{\partial\theta}$ is the Jacobian from parameters to features. Using Euclidean geometry in feature space induces the parameter-space cost</p>
+<div class="math-block">$$
+\|J_\theta\Delta\theta\|_2^2 = \Delta\theta^\top J_\theta^\top J_\theta \Delta\theta.
+$$</div>
+<p>The steepest descent subproblem becomes</p>
+<div class="math-block">$$
+\Delta\theta^\star = \arg\min_{\Delta\theta} \left\{ \langle g,\Delta\theta\rangle + \frac{L}{2} \Delta\theta^\top J_\theta^\top J_\theta\Delta\theta \right\},
+$$</div>
+<p>yielding formally</p>
+<div class="math-block">$$
+\Delta\theta^\star = -\frac{1}{L} (J_\theta^\top J_\theta)^\dagger g.
+$$</div>
+<p>Thus, &quot;feature-space steepest descent&quot; does not actually leave parameter space. What it really does is:</p>
+<blockquote>
+<p>Define a geometry in feature space $\longrightarrow$ pull it back to parameter space via the Jacobian.</p>
+</blockquote>
+<p>This sets up a crisp contrast with parameter-space steepest descent:</p>
+<div class="math-block">$$
+\begin{aligned}
+\text{Parameter-space:}\quad &amp;\|\Delta\theta\| \\[3pt]
+\text{Feature-space:}\quad &amp;\|J_\theta\Delta\theta\|.
+\end{aligned}
+$$</div>
+<p>The former directly prescribes how parameters should move; the latter first prescribes how representations should move and then pulls that back to deduce how parameters ought to update. And this raises an even more intriguing question: <strong>just as we can choose $L_2$, $L_\infty$, or spectral geometry in parameter space, can we also choose different geometries in feature space?</strong></p>
+<p>Of course we can. The design space of steepest descent thus expands from</p>
+<div class="math-block">$$
+\|\Delta W\|
+$$</div>
+<p>to</p>
+<div class="math-block">$$
+\|\Delta W X\|_{\mathcal F},
+$$</div>
+<p>where $\|\cdot\|_{\mathcal F}$ specifies how we wish to measure the feature movement caused by an update. This is the key step from <strong>parameter-space steepest descent</strong> to <strong>feature-space steepest descent</strong>.</p>
+<h2 id="en-references">References</h2>
+<ul>
+<li>Jianlin Su (2026). <a href="https://www.spaces.ac.cn/archives/11549" target="_blank" rel="noopener"><em>Why Do We Prefer Isotropy? Understanding via Steepest Descent (为什么我们偏爱各向同性？基于最速下降的理解)</em></a>. Scientific Spaces Blog.</li>
+<li>David E. Carlson, Edo Collins, Ya-Ping Hsieh, Lawrence Carin, Volkan Cevher (2015). <a href="https://papers.neurips.cc/paper_files/paper/2015/hash/f50a6c02a3fc5a3a5d4d9391f05f3efc-Abstract.html" target="_blank" rel="noopener"><em>Preconditioned Spectral Descent for Deep Learning</em></a>. NeurIPS 2015.</li>
+<li>Jeremy Bernstein, Laker Newhouse (2024). <a href="https://arxiv.org/abs/2409.20325" target="_blank" rel="noopener"><em>Old Optimizer, New Norm: An Anthology</em></a>. arXiv:2409.20325.</li>
+</ul>
+
+      </div>
+
+      <div class="prose lang-pane" data-lang="zh" hidden>
+<p>说到最速下降，那就不得不先提及“下降”是怎么来的。在优化领域中，假设目标函数 $f$ 满足 $L$-光滑，在最熟悉的欧氏空间中，即</p>
+<div class="math-block">$$
+\|\nabla f(y)-\nabla f(x)\| \le L \|y-x\|.
+$$</div>
+<p>那么我们就可以得到一个著名的引理——下降引理：</p>
+<div class="math-block">$$
+f(y) \le f(x) + \langle \nabla f(x) , y-x\rangle + \frac{L}{2}\|y-x\|^2 .
+$$</div>
+<p>右侧可以理解为 $f(y)$ 的一个局部二次上界。很多优化算法，本质上都可以从“如何最小化这个上界”的角度来理解，例如梯度下降：将 $x=x_t, y = x_{t+1}$ 代入其中，我们可以得到</p>
+<div class="math-block">$$
+f(x_{t+1}) \le f(x_t) + \langle \nabla f(x_t) , x_{t+1}-x_t\rangle + \frac{L}{2}\|x_{t+1}-x_t\|^2 .
+$$</div>
+<p>既然我们的目标是让下一步的函数值尽可能小，一个自然的选择就是直接最小化这个上界：</p>
+<div class="math-block">$$
+x_{t+1} = \arg \min_{x_{t+1}} \left\{ f(x_t) + \langle \nabla f(x_t) , x_{t+1}-x_t\rangle + \frac{L}{2}\|x_{t+1}-x_t\|^2 \right\}.
+$$</div>
+<p>由于 $f(x_t)$ 与 $x_{t+1}$ 无关，所以本质上这个优化问题变成了：</p>
+<div class="math-block">$$
+x_{t+1} = \arg \min_{x_{t+1}} \left\{ \langle \nabla f(x_t) , x_{t+1}-x_t\rangle + \frac{L}{2}\|x_{t+1}-x_t\|^2 \right\}.
+$$</div>
+<p>求导令导数为 $0$，我们可以得到：</p>
+<div class="math-block">$$
+\nabla f(x_t) + L (x_{t+1} - x_t) = 0 \Rightarrow x_{t+1} = x_t - \frac{1}{L}\nabla f(x_t).
+$$</div>
+<p>这就是梯度下降由来的一个解释。</p>
+<p>但这里其实藏着一个很容易被忽略的问题：为什么一定要使用 $L_2$ 范数？</p>
+<p>上面的推导之所以得到普通的梯度下降，并不是因为“负梯度”天然就是唯一正确的下降方向，而是因为我们使用 $\|x-x_t\|_2^2$ 来衡量一步更新的代价。</p>
+<p>如果我们换一种几何，事情就会发生变化。更一般地，如果我们不再限定参数空间使用 $L_2$ 范数，而是给它定义一个一般的范数 $\|\cdot\|$，那么首先需要回答一个问题：前面的下降引理还能不能成立？</p>
+<p>注意，下降引理的推导中真正需要控制的是类似</p>
+<div class="math-block">$$
+\langle \nabla f(y)-\nabla f(x),\,y-x\rangle
+$$</div>
+<p>这样的内积。</p>
+<p>在 $L_2$ 空间中，我们可以直接利用 Cauchy–Schwarz 不等式：</p>
+<div class="math-block">$$
+\langle g,\Delta\rangle \le \|g\|_2\|\Delta\|_2.
+$$</div>
+<p>但当参数空间使用一般范数 $\|\cdot\|$ 时，与它配对的就不再一定是同一个范数。为此，我们定义它的<strong>对偶范数</strong>：</p>
+<div class="math-block">$$
+\|g\|_* = \max_{\|\Delta\|\le 1} \langle g,\Delta\rangle.
+$$</div>
+<p>从定义可以直接得到</p>
+<div class="math-block">$$
+\langle g,\Delta\rangle \le \|g\|_*\|\Delta\|.
+$$</div>
+<p>因此，如果参数位移 $y-x$ 使用 $\|\cdot\|$ 衡量，那么梯度的变化自然应该使用对应的对偶范数 $\|\cdot\|_*$ 衡量。</p>
+<p>于是，一般范数下的 $L$-光滑条件可以写成</p>
+<div class="math-block">$$
+\|\nabla f(y)-\nabla f(x)\|_* \le L\|y-x\|.
+$$</div>
+<p>在这个条件下，下降引理仍然成立：</p>
+<div class="math-block">$$
+f(y) \le f(x) + \langle\nabla f(x),y-x\rangle + \frac{L}{2}\|y-x\|^2.
+$$</div>
+<p>也就是说，真正发生变化的只是我们如何衡量参数空间中的“距离”。于是令</p>
+<div class="math-block">$$
+\Delta_t=x_{t+1}-x_t,
+$$</div>
+<p>下一步更新就可以统一地写成</p>
+<div class="math-block">$$
+\Delta_t = \arg\min_{\Delta} \left\{ \langle\nabla f(x_t),\Delta\rangle + \frac{L}{2}\|\Delta\|^2 \right\}.
+$$</div>
+<p>在 $L_2$ 几何下，由于</p>
+<div class="math-block">$$
+\|\Delta\|=\|\Delta\|_2,
+$$</div>
+<p>这个问题的解恰好是</p>
+<div class="math-block">$$
+\Delta_t = -\frac{1}{L}\nabla f(x_t),
+$$</div>
+<p>也就是我们熟悉的梯度下降。但如果改变第二项 $\frac{L}{2}\|\Delta\|^2$ 中的范数，那么我们对“一步更新有多大”的定义也随之改变，因此最优的 $\Delta_t$ 自然也会发生变化。</p>
+<p>换句话说，<strong>梯度本身没有变，变的是我们如何定义“一步走多远”；而一旦空间的几何发生改变，所谓的“最陡下降方向”也就随之改变。</strong></p>
+<p>这便自然引出了最速下降。</p>
+<h2 id="zh-最速下降">最速下降</h2>
+<p>对于神经网络参数 $x$，根据前面对梯度下降的推导，我们最终需要解决的问题可以写成</p>
+<div class="math-block">$$
+\arg\min_{\|\Delta\|\le \rho} \left\{ \langle \nabla f(x_t),\Delta\rangle +\frac{L}{2}\|\Delta\|^2 \right\} .
+$$</div>
+<p>记 $g_t=\nabla f(x_t)$。这个问题可以理解为：在参数空间给定的几何 $\|\cdot\|$ 下，寻找一步能够最大程度降低当前一阶近似、同时又不过度偏离当前位置的更新。关键在于，不同的范数会定义不同的“最快”。根据对偶范数的定义，</p>
+<div class="math-block">$$
+\|g_t\|_*=\max_{\|v\|\le1} \langle g_t,v\rangle.
+$$</div>
+<p>因此，在线性项中，能够使下降幅度最大的单位方向由下列式子给出：</p>
+<div class="math-block">$$
+v_t^\star \in \arg\max_{\|v\|\le1} \langle g_t,v\rangle .
+$$</div>
+<p>于是，最速下降更新可以直接写成</p>
+<div class="math-block">$$
+\Delta_t = -\min\left\{ \frac{\|g_t\|_*}{L},\rho \right\} v_t^\star.
+$$</div>
+<p>而真正决定更新方向的，是参数空间采用了什么范数。</p>
+<h3 id="zh-几何-gradient-descent">$L_2$ 几何：Gradient Descent</h3>
+<p>如果参数空间采用欧氏范数（向量 $2$-范数或者矩阵 Frobenius 范数）</p>
+<div class="math-block">$$
+\|\Delta\|=\|\Delta\|_2,
+$$</div>
+<p>那么它的对偶范数仍然是 $L_2$ 范数。由 Cauchy–Schwarz 不等式，</p>
+<div class="math-block">$$
+\max_{\|v\|_2\le1} \langle g_t , v\rangle = \|g_t\|_2,
+$$</div>
+<p>最优方向为</p>
+<div class="math-block">$$
+v_t^\star=\frac{g_t}{\|g_t\|_2}.
+$$</div>
+<p>因此在约束不活跃时，</p>
+<div class="math-block">$$
+\Delta_t = -\frac{\|g_t\|_2}{L}\cdot \frac{g_t}{\|g_t\|_2} = -\frac{g_t}{L}.
+$$</div>
+<p>这就是我们熟悉的梯度下降。换句话说，负梯度之所以是“最速下降方向”，并不是因为梯度天然具有某种特殊地位，而是因为我们默认参数空间采用了欧氏几何。</p>
+<h3 id="zh-几何-sign-descent">$L_\infty$ 几何：Sign Descent</h3>
+<p>如果改用</p>
+<div class="math-block">$$
+\|\Delta\|_\infty,
+$$</div>
+<p>它的对偶范数为 $L_1$ 范数。此时方向问题变成</p>
+<div class="math-block">$$
+\max_{\|v\|_\infty\le1} \langle g_t , v\rangle = \|g_t\|_1.
+$$</div>
+<p>由于每个坐标都满足 $|v_{t,i}|\le 1$，最优选择显然是</p>
+<div class="math-block">$$
+v_{t,i}^\star = \operatorname{sign}(g_{t,i}),
+$$</div>
+<p>这正是 SignSGD 所采用的更新方向。于是在约束不活跃时，最速下降更新量为</p>
+<div class="math-block">$$
+\Delta_t = -\frac{\|g_t\|_1}{L}\operatorname{sign}(g_t).
+$$</div>
+<h3 id="zh-谱范数几何-orthogonalized-descent">谱范数几何：Orthogonalized Descent</h3>
+<p>当参数本身是矩阵时，还可以在矩阵空间中定义几何。设梯度矩阵 $G_t\in\mathbb{R}^{m\times n}$，并选择谱范数 $\|\Delta\|_{\mathrm{op}}=\sigma_{\max}(\Delta)$。谱范数的对偶范数是核范数：</p>
+<div class="math-block">$$
+\|G_t\|_{\mathrm{nuc}}=\sum_i\sigma_i(G_t).
+$$</div>
+<p>此时最速下降方向满足</p>
+<div class="math-block">$$
+V_t^\star \in \arg\max_{\|V\|_{\mathrm{op}}\le1} \langle G_t,V\rangle_F.
+$$</div>
+<p>对梯度进行 SVD：</p>
+<div class="math-block">$$
+G_t=P_t\Sigma_tQ_t^\top.
+$$</div>
+<p>由 von Neumann trace inequality，</p>
+<div class="math-block">$$
+\langle G_t,V\rangle_F \le \sum_i\sigma_i(G_t),
+$$</div>
+<p>而当</p>
+<div class="math-block">$$
+V_t^\star=P_tQ_t^\top
+$$</div>
+<p>时恰好达到等号。因此谱范数几何下的最速下降方向也就是梯度矩阵的 polar factor。完整更新为</p>
+<div class="math-block">$$
+\Delta_t = -\min\left\{ \frac{\|G_t\|_{\mathrm{nuc}}}{L}, \rho \right\} P_tQ_t^\top.
+$$</div>
+<p>如果只关注方向，则有</p>
+<div class="math-block">$$
+\Delta_t\propto-P_tQ_t^\top,
+$$</div>
+<p>这正是 Muon 中 orthogonalized update 的核心形式。因此，SGD、SignSGD 与 Muon 可以放在同一个视角下理解：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>参数空间几何</th>
+<th>对偶范数</th>
+<th>最速下降方向</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>$\|\cdot\|_2$</td>
+<td>$\|\cdot\|_2$</td>
+<td>$-g$</td>
+</tr>
+<tr>
+<td>$\|\cdot\|_\infty$</td>
+<td>$\|\cdot\|_1$</td>
+<td>$-\operatorname{sign}(g)$</td>
+</tr>
+<tr>
+<td>$\|\cdot\|_{\mathrm{op}}$</td>
+<td>$\|\cdot\|_{\mathrm{nuc}}$</td>
+<td>$-PQ^\top$</td>
+</tr>
+</tbody>
+</table></div>
+<p>从这个角度看，所谓“梯度下降”其实只是一个更一般原则的特殊情况：</p>
+<div class="math-block">$$
+v^\star \in \arg\max_{\|v\|\le1} \langle g,v\rangle.
+$$</div>
+<p>给定参数空间的几何，我们寻找单位球中与梯度最对齐的方向，再沿其反方向前进。因此更准确地说：<strong>负梯度并不是天然的最速下降方向；只有在 $L_2$ 几何下，它才恰好是最速下降方向。</strong> 改变参数空间的几何，最速下降方向也会随之改变。SGD、SignSGD 与 Muon，不过是这一原则在不同几何下的三个具体实例。</p>
+<h2 id="zh-从参数空间到特征空间">从参数空间到特征空间</h2>
+<p>到这里，我们实际上一直默认了一件事情：<strong>一步更新到底有多大，是由参数本身的变化 $\Delta W$ 来衡量的。</strong> 例如，对于一个矩阵参数 $W$，无论是 SGD、SignSGD 还是 Muon，我们讨论的都是</p>
+<div class="math-block">$$
+\|\Delta W\|_F,\qquad \|\Delta W\|_\infty,\qquad \|\Delta W\|_{\mathrm{op}}
+$$</div>
+<p>这样的参数空间几何。但对于神经网络而言，参数本身并不是最终被使用的对象。参数之所以重要，是因为它作用在数据上产生了特征。</p>
+<p>考虑最简单的一层线性映射</p>
+<div class="math-block">$$
+H=WX,
+$$</div>
+<p>其中 $X\in\mathbb{R}^{n\times B}$ 表示输入特征，$W\in\mathbb{R}^{m\times n}$ 为参数。一次参数更新</p>
+<div class="math-block">$$
+W\rightarrow W+\Delta W
+$$</div>
+<p>真正对网络产生的影响是</p>
+<div class="math-block">$$
+\Delta H=\Delta W X.
+$$</div>
+<p>这立刻暴露出参数空间几何的一个问题：</p>
+<blockquote>
+<p>两个大小完全相同的参数更新 $\Delta W$，作用在不同的特征 $X$ 上，可能产生完全不同大小的表示变化。</p>
+</blockquote>
+<p>因此，也许我们真正应该约束的，并不是参数移动了多远，而是<strong>网络的特征移动了多远</strong>。这便从参数空间的最速下降，自然引出了特征空间的最速下降。</p>
+<h3 id="zh-feature-space-steepest-descent">Feature-space Steepest Descent</h3>
+<p>最简单地，我们可以用 Frobenius norm 衡量特征变化：</p>
+<div class="math-block">$$
+\|\Delta W\|_X^2 \triangleq \frac{1}{B}\|\Delta W X\|_F^2.
+$$</div>
+<p>令输入特征的经验协方差为</p>
+<div class="math-block">$$
+C_X=\frac{1}{B}XX^\top,
+$$</div>
+<p>那么</p>
+<div class="math-block">$$
+\|\Delta W\|_X^2 = \operatorname{tr} \left( \Delta W C_X\Delta W^\top \right).
+$$</div>
+<p>于是原来的参数空间最速下降问题</p>
+<div class="math-block">$$
+\min_{\Delta W} \left\{ \langle G,\Delta W\rangle_F + \frac{L}{2}\|\Delta W\|_F^2 \right\}
+$$</div>
+<p>变成</p>
+<div class="math-block">$$
+\min_{\Delta W} \left\{ \langle G,\Delta W\rangle_F + \frac{L}{2B}\|\Delta W X\|_F^2 \right\}.
+$$</div>
+<p>对 $\Delta W$ 求导，有</p>
+<div class="math-block">$$
+G+L\Delta W C_X=0.
+$$</div>
+<p>如果 $C_X$ 可逆，那么</p>
+<div class="math-block">$$
+\Delta W^\star = -\frac{1}{L}G C_X^{-1}.
+$$</div>
+<p>更一般地，可以写成</p>
+<div class="math-block">$$
+\Delta W^\star = -\frac{1}{L}G C_X^\dagger.
+$$</div>
+<p>一个非常有意思的东西就这样出现了：</p>
+<div class="math-block">$$
+\text{Feature-space steepest descent} \quad\Longrightarrow\quad G(XX^\top)^\dagger.
+$$</div>
+<p>也就是说，一旦我们不再要求“参数变化尽可能小”，而是要求“参数所造成的特征变化尽可能小”，输入特征的协方差便会自然进入优化器。如果</p>
+<div class="math-block">$$
+XX^\top\propto I,
+$$</div>
+<p>也就是当前特征已经近似 isotropic，那么</p>
+<div class="math-block">$$
+G(XX^\top)^{-1}\propto G,
+$$</div>
+<p>特征空间最速下降就退化回普通的梯度下降。反过来，当不同特征方向具有完全不同的尺度或相关性时，普通梯度下降实际上是在参数空间中一视同仁地更新这些方向；而特征空间最速下降会利用 $XX^\top$ 对这些方向重新缩放。</p>
+<p>因此，参数空间与特征空间最速下降的区别可以浓缩成一句话：</p>
+<blockquote>
+<p><strong>参数空间最速下降问的是“怎样改变参数最划算”，而特征空间最速下降问的是“怎样改变网络表示最划算”。</strong></p>
+</blockquote>
+<p>更一般地，设网络中的某个表示为</p>
+<div class="math-block">$$
+h(\theta),
+$$</div>
+<p>那么在当前位置附近</p>
+<div class="math-block">$$
+\Delta h \approx J_\theta\Delta\theta,
+$$</div>
+<p>其中 $J_\theta=\frac{\partial h}{\partial\theta}$ 是参数到特征的 Jacobian。如果我们直接在特征空间中使用欧氏几何，那么对应的参数空间代价就是</p>
+<div class="math-block">$$
+\|J_\theta\Delta\theta\|_2^2 = \Delta\theta^\top J_\theta^\top J_\theta \Delta\theta.
+$$</div>
+<p>于是最速下降变成</p>
+<div class="math-block">$$
+\Delta\theta^\star = \arg\min_{\Delta\theta} \left\{ \langle g,\Delta\theta\rangle + \frac{L}{2} \Delta\theta^\top J_\theta^\top J_\theta\Delta\theta \right\},
+$$</div>
+<p>从而形式上得到</p>
+<div class="math-block">$$
+\Delta\theta^\star = -\frac{1}{L} (J_\theta^\top J_\theta)^\dagger g.
+$$</div>
+<p>所以所谓的“特征空间最速下降”，本质上并不是跳出了参数空间。它实际上做的是：</p>
+<blockquote>
+<p>先在 feature space 定义几何 $\longrightarrow$ 再通过 Jacobian 将这个几何 pull back 到 parameter space。</p>
+</blockquote>
+<p>这与前面的参数空间最速下降形成了一个非常清楚的对照：</p>
+<div class="math-block">$$
+\begin{aligned}
+\text{Parameter-space:}\quad &amp;\|\Delta\theta\| \\[3pt]
+\text{Feature-space:}\quad &amp;\|J_\theta\Delta\theta\|.
+\end{aligned}
+$$</div>
+<p>前者直接规定参数应该怎样移动；后者先规定网络的表示应该怎样移动，再反推出参数应该怎样更新。而这也留下了一个更有意思的问题：<strong>既然参数空间中可以选择 $L_2$、$L_\infty$、谱范数等不同几何，那么特征空间中是否也可以选择不同的几何？</strong></p>
+<p>答案当然也是可以的。于是，最速下降的设计空间便从</p>
+<div class="math-block">$$
+\|\Delta W\|
+$$</div>
+<p>进一步扩展为了</p>
+<div class="math-block">$$
+\|\Delta W X\|_{\mathcal F},
+$$</div>
+<p>其中 $\|\cdot\|_{\mathcal F}$ 描述我们希望如何衡量一次更新所造成的 feature movement。这便是从<strong>参数空间最速下降</strong>走向<strong>特征空间最速下降</strong>的核心一步。</p>
+<h2 id="zh-参考文献">参考文献</h2>
+<ul>
+<li>苏剑林 (2026). <a href="https://www.spaces.ac.cn/archives/11549" target="_blank" rel="noopener"><em>为什么我们偏爱各向同性？基于最速下降的理解</em></a>. 科学空间 Blog.</li>
+<li>David E. Carlson, Edo Collins, Ya-Ping Hsieh, Lawrence Carin, Volkan Cevher (2015). <a href="https://papers.neurips.cc/paper_files/paper/2015/hash/f50a6c02a3fc5a3a5d4d9391f05f3efc-Abstract.html" target="_blank" rel="noopener"><em>Preconditioned Spectral Descent for Deep Learning</em></a>. NeurIPS 2015.</li>
+<li>Jeremy Bernstein, Laker Newhouse (2024). <a href="https://arxiv.org/abs/2409.20325" target="_blank" rel="noopener"><em>Old Optimizer, New Norm: An Anthology</em></a>. arXiv:2409.20325.</li>
+</ul>
+
+      </div>
+
+      <nav class="article-nav" aria-label="Post navigation">
+        <a href="../" data-lang-link data-en="← All posts" data-zh="← 返回全部文章">← All posts</a>
+        <div class="article-pager"><a href="../2026-09-03-lr-scaling/" data-lang-link data-en="← Newer: Learning Rate Scaling Across Token Horizons" data-zh="← 较新：学习率 Scaling">← Newer: Learning Rate Scaling Across Token Horizons</a><a href="../2026-09-01-hyperball-effective-lr/" data-lang-link data-en="Older: Reflections on Hyperball Optimization →" data-zh="较早：Hyperball 引发的思考 →">Older: Reflections on Hyperball Optimization →</a></div>
+      </nav>
+    </article>
+  </main>
+
+  <footer class="footer">
+    <span data-en="Da Chang · Shenzhen Institute of Advanced Technology, Chinese Academy of Sciences" data-zh="昌达 · 中国科学院深圳先进技术研究院">Da Chang · Shenzhen Institute of Advanced Technology, Chinese Academy of Sciences</span>
+    <a href="../../" data-lang-link data-en="← Academic Homepage" data-zh="← 返回个人主页">← Academic Homepage</a>
+  </footer>
+
+<script src="../assets/blog.js"></script>
+</body>
+</html>

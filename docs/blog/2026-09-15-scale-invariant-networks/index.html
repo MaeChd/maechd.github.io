@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Scale-Invariant Networks: Why Gradients Are Orthogonal to Weights — Da Chang</title>
+<meta name="description" content="Deriving the orthogonality between gradients and weights directly from scale invariance L(cW) = L(W), and explaining why finite-step tangential SGD updates still increase weight norm and shape optimization dynamics." />
+<link rel="canonical" href="https://maechd.github.io/blog/2026-09-15-scale-invariant-networks/" />
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23FAF9F5'/%3E%3Crect x='2' y='2' width='60' height='60' rx='10' fill='none' stroke='%23215963' stroke-opacity='0.28' stroke-width='2'/%3E%3Ctext x='32' y='44' text-anchor='middle' font-family='Georgia,serif' font-size='36' font-weight='600' fill='%23215963'%3ED%3C/text%3E%3C/svg%3E" />
+<script>
+  if (new URLSearchParams(window.location.search).get("lang") === "zh") {
+    document.documentElement.classList.add("lang-pending");
+  }
+</script>
+<noscript><style>html.lang-pending body { visibility: visible !important; }</style></noscript>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.21/dist/katex.min.css" crossorigin="anonymous" />
+<link rel="stylesheet" href="../assets/blog.css" />
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.21/dist/katex.min.js" crossorigin="anonymous"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.21/dist/contrib/auto-render.min.js" crossorigin="anonymous"></script>
+</head>
+<body data-page-type="post" data-blog-base="../" data-home-href="../../" data-title-en="Scale-Invariant Networks: Why Gradients Are Orthogonal to Weights — Da Chang" data-title-zh="尺度不变网络：为什么梯度与权重正交 — 昌达 (Da Chang)">
+
+  <aside>
+    <div class="aside-inner">
+      <a class="author-card" href="../../" data-lang-link>
+        <div class="author-avatar">
+          <img src="../../img/me_v2.jpg" alt="Da Chang" />
+        </div>
+        <div class="author-name" data-en="Da Chang<small>昌达</small>" data-zh="昌 达<small>Da Chang</small>">Da Chang<small>昌达</small></div>
+      </a>
+
+      <div class="sidebar-section desktop-only">
+        <h2 class="sidebar-title" data-en="On this page" data-zh="本页目录">On this page</h2>
+        <div class="toc-list lang-pane desktop-toc" data-lang="en"><a href="#en-1-what-is-scale-invariance">1. What Is Scale Invariance?</a>
+<a href="#en-2-why-is-the-inner-product-between-gradient-and-weight-zero">2. Why Is the Inner Product Between Gradient and Weight Zero?</a>
+<a href="#en-3-geometric-meaning">3. Geometric Meaning</a>
+<a href="#en-4-a-common-point-of-confusion">4. A Common Point of Confusion</a>
+<a href="#en-one-sentence-summary">One-Sentence Summary</a></div>
+        <div class="toc-list lang-pane desktop-toc" data-lang="zh" hidden><a href="#zh-1-什么是尺度不变">1. 什么是尺度不变？</a>
+<a href="#zh-2-为什么梯度与权重内积为">2. 为什么梯度与权重内积为 $0$？</a>
+<a href="#zh-3-几何上意味着什么">3. 几何上意味着什么？</a>
+<a href="#zh-4-一个容易混淆的点">4. 一个容易混淆的点</a>
+<a href="#zh-一句话总结">一句话总结</a></div>
+      </div>
+    </div>
+  </aside>
+
+  <main>
+    <nav class="top-nav" aria-label="Blog navigation">
+      <a href="../../" data-lang-link data-en="Home" data-zh="主页">Home</a>
+      <a href="../" data-lang-link data-en="Blog" data-zh="博客">Blog</a>
+      <button type="button" class="search-trigger" id="searchTrigger" aria-expanded="false" aria-controls="searchPanel" data-en="Search" data-zh="搜索">Search</button>
+      <div class="lang-switch" id="langSwitch" role="group" aria-label="Language">
+        <button type="button" data-set-lang="en" aria-pressed="true">EN</button>
+        <button type="button" data-set-lang="zh" aria-pressed="false">中文</button>
+      </div>
+    </nav>
+
+    <div class="search-panel" id="searchPanel" hidden>
+      <div class="search-input-wrap">
+        <input type="search" class="search-input" id="searchInput" autocomplete="off" placeholder="Search posts by title, topic, or keywords…" aria-label="Search blog posts" />
+      </div>
+      <p class="search-empty" id="searchEmpty" hidden></p>
+      <ul class="search-results" id="searchResults"></ul>
+    </div>
+
+    <article class="article-wrap">
+      <div class="byline">
+        <a class="byline-cat" href="../#optimization" data-lang-link data-en="Optimization &amp; Dynamics" data-zh="优化与训练动力学">Optimization &amp; Dynamics</a>
+        <span aria-hidden="true">·</span>
+        <time datetime="2026-09-15">2026-09-15</time>
+        <span aria-hidden="true">·</span>
+        <span data-en="2 min read" data-zh="约 2 分钟阅读">2 min read</span>
+      </div>
+
+      <h1 class="article-title" data-en="Scale-Invariant Networks: Why Gradients Are Orthogonal to Weights" data-zh="尺度不变网络：为什么梯度与权重正交">Scale-Invariant Networks: Why Gradients Are Orthogonal to Weights</h1>
+
+      <details class="mobile-toc">
+        <summary data-en="On this page" data-zh="本页目录">On this page</summary>
+        <div class="toc-list lang-pane mobile-toc-list" data-lang="en"><a href="#en-1-what-is-scale-invariance">1. What Is Scale Invariance?</a>
+<a href="#en-2-why-is-the-inner-product-between-gradient-and-weight-zero">2. Why Is the Inner Product Between Gradient and Weight Zero?</a>
+<a href="#en-3-geometric-meaning">3. Geometric Meaning</a>
+<a href="#en-4-a-common-point-of-confusion">4. A Common Point of Confusion</a>
+<a href="#en-one-sentence-summary">One-Sentence Summary</a></div>
+        <div class="toc-list lang-pane mobile-toc-list" data-lang="zh" hidden><a href="#zh-1-什么是尺度不变">1. 什么是尺度不变？</a>
+<a href="#zh-2-为什么梯度与权重内积为">2. 为什么梯度与权重内积为 $0$？</a>
+<a href="#zh-3-几何上意味着什么">3. 几何上意味着什么？</a>
+<a href="#zh-4-一个容易混淆的点">4. 一个容易混淆的点</a>
+<a href="#zh-一句话总结">一句话总结</a></div>
+      </details>
+
+      <div class="prose lang-pane" data-lang="en">
+<h2 id="en-1-what-is-scale-invariance">1. What Is Scale Invariance?</h2>
+<p>If rescaling a group of parameters $W$ by any positive scalar leaves the loss unchanged,</p>
+<div class="math-block">$$
+L(cW)=L(W),\qquad c&gt;0,
+$$</div>
+<p>then $L$ is said to be <strong>scale-invariant</strong> with respect to $W$.</p>
+<p>This means the model does not care about the magnitude $\|W\|$, only about the direction of $W$:</p>
+<div class="math-block">$$
+\hat W=\frac{W}{\|W\|}.
+$$</div>
+<p>Functionally, $W$, $2W$, and $10W$ are identical.</p>
+<p>Normalization layers naturally induce this property: for parameters followed by BatchNorm or LayerNorm, any overall rescaling is canceled out by the subsequent normalization.</p>
+<h2 id="en-2-why-is-the-inner-product-between-gradient-and-weight-zero">2. Why Is the Inner Product Between Gradient and Weight Zero?</h2>
+<p>Since</p>
+<div class="math-block">$$
+L(cW)=L(W),
+$$</div>
+<p>define $f(c)=L(cW)$. Because $f(c)$ is constant in $c$,</p>
+<div class="math-block">$$
+\frac{df}{dc}=0.
+$$</div>
+<p>Applying the chain rule gives</p>
+<div class="math-block">$$
+\frac{df}{dc} = \left\langle \nabla_{cW}L(cW),W \right\rangle.
+$$</div>
+<p>Evaluating at $c=1$:</p>
+<div class="math-block">$$
+\langle \nabla_W L,W\rangle=0,
+$$</div>
+<p>Hence:</p>
+<div class="math-block">$$
+\nabla_W L\perp W.
+$$</div>
+<p>The intuition is just as direct:</p>
+<blockquote>
+<p>If scaling parameters up or down along the direction of $W$ does not change the loss, the directional derivative of the loss along that radial direction must be $0$.</p>
+</blockquote>
+<h2 id="en-3-geometric-meaning">3. Geometric Meaning</h2>
+<p>Write the weights in polar form:</p>
+<div class="math-block">$$
+W=rU,\qquad \|U\|=1.
+$$</div>
+<p>Scale invariance implies:</p>
+<div class="math-block">$$
+L(rU)=L(U),
+$$</div>
+<p>so the loss ignores the radius $r$ and depends solely on the unit direction $U$. In parameter space:</p>
+<ul>
+<li>The direction along $W$ is <strong>radial</strong>;</li>
+<li>Directions orthogonal to $W$ are <strong>tangential</strong>.</li>
+</ul>
+<p>The gradient therefore lies strictly in the tangent space:</p>
+<div class="math-block">$$
+\nabla_WL = (\nabla_WL)_{\mathrm{tan}}, \qquad (\nabla_WL)_{\mathrm{rad}}=0.
+$$</div>
+<p>For an idealized scale-invariant network, we can view learning as:</p>
+<blockquote>
+<p><strong>Learning changes the direction of $W$, not its length.</strong></p>
+</blockquote>
+<h2 id="en-4-a-common-point-of-confusion">4. A Common Point of Confusion</h2>
+<p>Even though</p>
+<div class="math-block">$$
+G\perp W,
+$$</div>
+<p>a discrete SGD step</p>
+<div class="math-block">$$
+W_{t+1}=W_t-\eta G_t
+$$</div>
+<p>still increases the weight norm:</p>
+<div class="math-block">$$
+\|W_{t+1}\|^2 = \|W_t\|^2+\eta^2\|G_t\|^2.
+$$</div>
+<p>Thus:</p>
+<div class="math-block">$$
+G\perp W \not\Rightarrow \|W_{t+1}\|=\|W_t\|.
+$$</div>
+<p>The reason is geometric: the gradient points along the tangent plane to the sphere, and moving a finite distance along a tangent inevitably lands on a sphere of strictly larger radius.</p>
+<p>This is why weight norm still governs optimization dynamics even when the loss function itself is scale-invariant.</p>
+<h2 id="en-one-sentence-summary">One-Sentence Summary</h2>
+<p>Scale invariance $L(cW)=L(W)$ directly implies</p>
+<div class="math-block">$$
+\langle\nabla_WL,W\rangle=0,
+$$</div>
+<p>meaning gradients have zero radial component and only rotate weight directions. Yet finite-step tangential updates still alter $\|W\|$:</p>
+<blockquote>
+<p><strong>The function only cares about direction; optimization dynamics still care about scale.</strong></p>
+</blockquote>
+
+      </div>
+
+      <div class="prose lang-pane" data-lang="zh" hidden>
+<h2 id="zh-1-什么是尺度不变">1. 什么是尺度不变？</h2>
+<p>如果对某组参数 $W$，整体缩放不会改变 loss：</p>
+<div class="math-block">$$
+L(cW)=L(W),\qquad c&gt;0,
+$$</div>
+<p>那么称 $L$ 关于 $W$ 是尺度不变的（scale-invariant）。</p>
+<p>这意味着模型真正关心的不是 $\|W\|$，而是 $W$ 的方向：</p>
+<div class="math-block">$$
+\hat W=\frac{W}{\|W\|}.
+$$</div>
+<p>因此 $W,2W,10W$ 在函数意义上是等价的。</p>
+<p>Normalization 往往会产生这种性质：例如某些经过 BatchNorm / LayerNorm 的参数，其整体尺度会被后续归一化抵消。</p>
+<h2 id="zh-2-为什么梯度与权重内积为">2. 为什么梯度与权重内积为 $0$？</h2>
+<p>因为</p>
+<div class="math-block">$$
+L(cW)=L(W),
+$$</div>
+<p>令 $f(c)=L(cW)$。$f(c)$ 是常数，所以</p>
+<div class="math-block">$$
+\frac{df}{dc}=0.
+$$</div>
+<p>利用链式法则：</p>
+<div class="math-block">$$
+\frac{df}{dc} = \left\langle \nabla_{cW}L(cW),W \right\rangle.
+$$</div>
+<p>在 $c=1$ 时：</p>
+<div class="math-block">$$
+\langle \nabla_W L,W\rangle=0,
+$$</div>
+<p>因此：</p>
+<div class="math-block">$$
+\nabla_W L\perp W.
+$$</div>
+<p>直观上也很简单：</p>
+<blockquote>
+<p>如果沿着 $W$ 的方向放大或缩小参数不会改变 loss，那么 loss 在这个径向方向上的导数必然为 $0$。</p>
+</blockquote>
+<h2 id="zh-3-几何上意味着什么">3. 几何上意味着什么？</h2>
+<p>将权重写成极坐标形式：</p>
+<div class="math-block">$$
+W=rU,\qquad \|U\|=1.
+$$</div>
+<p>尺度不变意味着：</p>
+<div class="math-block">$$
+L(rU)=L(U).
+$$</div>
+<p>所以 loss 不关心半径 $r$，只关心方向 $U$。参数空间中：</p>
+<ul>
+<li>$W$ 方向是径向；</li>
+<li>与 $W$ 正交的方向是切向。</li>
+</ul>
+<p>因此梯度只能存在于切空间：</p>
+<div class="math-block">$$
+\nabla_WL = (\nabla_WL)_{\mathrm{tan}},
+$$</div>
+<p>而</p>
+<div class="math-block">$$
+(\nabla_WL)_{\mathrm{rad}}=0.
+$$</div>
+<p>所以对于理想尺度不变网络，可以理解为：</p>
+<blockquote>
+<p><strong>学习本质上是在改变 $W$ 的方向，而不是长度。</strong></p>
+</blockquote>
+<h2 id="zh-4-一个容易混淆的点">4. 一个容易混淆的点</h2>
+<p>虽然</p>
+<div class="math-block">$$
+G\perp W,
+$$</div>
+<p>但 SGD 更新</p>
+<div class="math-block">$$
+W_{t+1}=W_t-\eta G_t
+$$</div>
+<p>仍然会让 norm 增大：</p>
+<div class="math-block">$$
+\|W_{t+1}\|^2 = \|W_t\|^2+\eta^2\|G_t\|^2.
+$$</div>
+<p>所以：</p>
+<div class="math-block">$$
+G\perp W \not\Rightarrow \|W_{t+1}\|=\|W_t\|.
+$$</div>
+<p>原因是：梯度是球面的切线方向，但沿切线走一个有限步之后，会落到半径更大的球面上。</p>
+<p>这也是为什么即使 loss 本身尺度不变，weight norm 仍然会影响优化动力学。</p>
+<h2 id="zh-一句话总结">一句话总结</h2>
+<p>尺度不变 $L(cW)=L(W)$ 直接推出</p>
+<div class="math-block">$$
+\langle\nabla_WL,W\rangle=0,
+$$</div>
+<p>即梯度天然没有径向分量，只负责改变权重方向。但有限步长的切向更新仍然会改变 $\|W\|$，因此：</p>
+<blockquote>
+<p><strong>函数层面只关心方向，优化动力学仍然关心尺度。</strong></p>
+</blockquote>
+
+      </div>
+
+      <nav class="article-nav" aria-label="Post navigation">
+        <a href="../" data-lang-link data-en="← All posts" data-zh="← 返回全部文章">← All posts</a>
+        <div class="article-pager"><a href="../2026-10-24-deepgemm-day-0/" data-lang-link data-en="← Newer: DeepGEMM Day 0: Six Core Concepts and GPU Hardware Constants" data-zh="← 较新：DeepGEMM Day 0：六个核心概念与 GPU 硬件常数">← Newer: DeepGEMM Day 0: Six Core Concepts and GPU Hardware Constants</a><a href="../2026-09-14-how-kv-cache-works/" data-lang-link data-en="Older: Where Does KV Cache Come From? →" data-zh="较早：KV Cache 是怎么来的？ →">Older: Where Does KV Cache Come From? →</a></div>
+      </nav>
+    </article>
+  </main>
+
+  <footer class="footer">
+    <span data-en="Da Chang · Shenzhen Institute of Advanced Technology, Chinese Academy of Sciences" data-zh="昌达 · 中国科学院深圳先进技术研究院">Da Chang · Shenzhen Institute of Advanced Technology, Chinese Academy of Sciences</span>
+    <a href="../../" data-lang-link data-en="← Academic Homepage" data-zh="← 返回个人主页">← Academic Homepage</a>
+  </footer>
+
+<script src="../assets/blog.js"></script>
+</body>
+</html>

@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Blog — Da Chang</title>
+<meta name="description" content="Research notes by Da Chang on large-model optimization geometry, training dynamics, and high-performance systems." />
+<link rel="canonical" href="https://maechd.github.io/blog/" />
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23FAF9F5'/%3E%3Crect x='2' y='2' width='60' height='60' rx='10' fill='none' stroke='%23215963' stroke-opacity='0.28' stroke-width='2'/%3E%3Ctext x='32' y='44' text-anchor='middle' font-family='Georgia,serif' font-size='36' font-weight='600' fill='%23215963'%3ED%3C/text%3E%3C/svg%3E" />
+<script>
+  if (new URLSearchParams(window.location.search).get("lang") === "zh") {
+    document.documentElement.classList.add("lang-pending");
+  }
+</script>
+<noscript><style>html.lang-pending body { visibility: visible !important; }</style></noscript>
+<link rel="stylesheet" href="assets/blog.css" />
+</head>
+<body data-page-type="index" data-blog-base="./" data-home-href="../" data-title-en="Blog — Da Chang" data-title-zh="博客 — 昌达 (Da Chang)">
+
+  <aside>
+    <div class="aside-inner">
+      <a class="author-card" href="../" data-lang-link>
+        <div class="author-avatar">
+          <img src="../img/me_v2.jpg" alt="Da Chang" />
+        </div>
+        <div class="author-name" data-en="Da Chang<small>昌达</small>" data-zh="昌 达<small>Da Chang</small>">Da Chang<small>昌达</small></div>
+      </a>
+
+      <div class="sidebar-section desktop-only">
+        <h2 class="sidebar-title" data-en="Categories" data-zh="分类">Categories</h2>
+        <div class="sidebar-nav">
+          <a href="#optimization"><span data-en="Optimization &amp; Dynamics" data-zh="优化与训练动力学">Optimization &amp; Dynamics</span><span class="sidebar-count">6</span></a>
+          <a href="#systems"><span data-en="Systems &amp; Kernels" data-zh="系统与算子">Systems &amp; Kernels</span><span class="sidebar-count">5</span></a>
+          <a href="#architecture"><span data-en="Architecture &amp; Inference" data-zh="架构与推理">Architecture &amp; Inference</span><span class="sidebar-count">2</span></a>
+          <a href="#essays"><span data-en="Essays &amp; Reading Notes" data-zh="随笔与摘录">Essays &amp; Reading Notes</span><span class="sidebar-count">1</span></a>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <main>
+    <nav class="top-nav" aria-label="Blog navigation">
+      <a href="../" data-lang-link data-en="Home" data-zh="主页">Home</a>
+      <a href="./" data-lang-link aria-current="page" data-en="Blog" data-zh="博客">Blog</a>
+      <button type="button" class="search-trigger" id="searchTrigger" aria-expanded="false" aria-controls="searchPanel" data-en="Search" data-zh="搜索">Search</button>
+      <div class="lang-switch" id="langSwitch" role="group" aria-label="Language">
+        <button type="button" data-set-lang="en" aria-pressed="true">EN</button>
+        <button type="button" data-set-lang="zh" aria-pressed="false">中文</button>
+      </div>
+    </nav>
+
+    <div class="search-panel" id="searchPanel" hidden>
+      <div class="search-input-wrap">
+        <input type="search" class="search-input" id="searchInput" autocomplete="off" placeholder="Search posts by title, topic, or keywords…" aria-label="Search blog posts" />
+      </div>
+      <p class="search-empty" id="searchEmpty" hidden></p>
+      <ul class="search-results" id="searchResults"></ul>
+    </div>
+
+    <header class="blog-header">
+      <h1 data-en="Blog" data-zh="博客">Blog</h1>
+      <p class="blog-intro" data-en="Research notes on optimization geometry, training dynamics, and high-performance systems." data-zh="关于优化几何、训练动力学与高性能系统的研究笔记。">Research notes on optimization geometry, training dynamics, and high-performance systems.</p>
+    </header>
+
+    <h2 class="posts-heading" data-en="Posts" data-zh="全部文章">Posts</h2>
+
+      <section class="category-block" id="optimization">
+        <h3 class="category-heading" data-en="Optimization &amp; Dynamics" data-zh="优化与训练动力学">Optimization &amp; Dynamics</h3>
+        <ul class="post-list">
+          <li class="post-row">
+            <time datetime="2026-09-15">2026-09-15</time>
+            <div class="post-row-body">
+              <div class="post-row-head">
+                <a class="post-row-title" href="2026-09-15-scale-invariant-networks/" data-lang-link data-en="Scale-Invariant Networks: Why Gradients Are Orthogonal to Weights" data-zh="尺度不变网络：为什么梯度与权重正交">Scale-Invariant Networks: Why Gradients Are Orthogonal to Weights</a>
+                <span class="post-row-meta" data-en="2 min" data-zh="约 2 分钟">2 min</span>
+              </div>
+              <p class="post-row-summary" data-en="Deriving the orthogonality between gradients and weights directly from scale invariance L(cW) = L(W), and explaining why finite-step tangential SGD updates still increase weight norm and shape optimization dynamics." data-zh="由尺度不变性 L(cW)=L(W) 直接推导梯度与权重正交的几何性质，并解释为何有限步长的切向 SGD 更新仍会增大权重范数并影响优化动力学。">Deriving the orthogonality between gradients and weights directly from scale invariance L(cW) = L(W), and explaining why finite-step tangential SGD updates still increase weight norm and shape optimization dynamics.</p>
+            </div>
+          </li>
+          <li class="post-row">
+            <time datetime="2026-09-03">2026-09-03</time>
+            <div class="post-row-body">
+              <div class="post-row-head">
+                <a class="post-row-title" href="2026-09-03-lr-scaling/" data-lang-link data-en="Learning Rate Scaling Across Token Horizons" data-zh="学习率 Scaling">Learning Rate Scaling Across Token Horizons</a>
+                <span class="post-row-meta" data-en="5 min" data-zh="约 5 分钟">5 min</span>
+              </div>
+              <p class="post-row-summary" data-en="Deriving power-law learning-rate horizon scaling from scale self-consistency and pairing it with a local quadratic fit in log learning rate to extrapolate optimal peak learning rates from short runs." data-zh="从尺度自洽性推导出最优峰值学习率随训练 horizon 的幂律候选形式，并结合 log-lr 二次局部拟合给出短期外推长期最优学习率的两步实践流程。">Deriving power-law learning-rate horizon scaling from scale self-consistency and pairing it with a local quadratic fit in log learning rate to extrapolate optimal peak learning rates from short runs.</p>
+            </div>
+          </li>
+          <li class="post-row">
+            <time datetime="2026-09-01">2026-09-01</time>
+            <div class="post-row-body">
+              <div class="post-row-head">
+                <a class="post-row-title" href="2026-09-01-steepest-descent-spaces/" data-lang-link data-en="Steepest Descent: Parameter Space and Feature Space" data-zh="最速下降：参数空间与特征空间">Steepest Descent: Parameter Space and Feature Space</a>
+                <span class="post-row-meta" data-en="8 min" data-zh="约 8 分钟">8 min</span>
+              </div>
+              <p class="post-row-summary" data-en="Starting from the descent lemma under general norms, unifying SGD, SignSGD, and Muon through parameter-space geometry, and extending steepest descent to feature space via Jacobian pullback." data-zh="从一般范数下的下降引理出发，统一理解 SGD、SignSGD 与 Muon 的参数空间几何，并进一步将最速下降推广至特征空间几何及其 Jacobian 拉回。">Starting from the descent lemma under general norms, unifying SGD, SignSGD, and Muon through parameter-space geometry, and extending steepest descent to feature space via Jacobian pullback.</p>
+            </div>
+          </li>
+          <li class="post-row">
+            <time datetime="2026-09-01">2026-09-01</time>
+            <div class="post-row-body">
+              <div class="post-row-head">
+                <a class="post-row-title" href="2026-09-01-hyperball-effective-lr/" data-lang-link data-en="Reflections on Hyperball Optimization" data-zh="Hyperball 引发的思考">Reflections on Hyperball Optimization</a>
+                <span class="post-row-meta" data-en="4 min" data-zh="约 4 分钟">4 min</span>
+              </div>
+              <p class="post-row-summary" data-en="Comparing norm control in MuonWD vs. Hyperball (MuonH), deriving the per-step angular motion and small-angle angular effective learning rate, and connecting them to ELR collapse." data-zh="对比 MuonWD 与 Hyperball（MuonH）的范数约束，推导单步角度变化与 small-angle angular effective learning rate，并联系 ELR collapse 现象。">Comparing norm control in MuonWD vs. Hyperball (MuonH), deriving the per-step angular motion and small-angle angular effective learning rate, and connecting them to ELR collapse.</p>
+            </div>
+          </li>
+          <li class="post-row">
+            <time datetime="2026-09-01">2026-09-01</time>
+            <div class="post-row-body">
+              <div class="post-row-head">
+                <a class="post-row-title" href="2026-09-01-variance-reduction-nesterov/" data-lang-link data-en="Variance Reduction? Nesterov Acceleration!" data-zh="方差缩减？Nesterov 加速！">Variance Reduction? Nesterov Acceleration!</a>
+                <span class="post-row-meta" data-en="3 min" data-zh="约 3 分钟">3 min</span>
+              </div>
+              <p class="post-row-summary" data-en="Tracing how the practical gradient-difference correction in MARS-Approx aligns with Nesterov acceleration in deterministic and stochastic settings (AGD and NAG I–III), along with convergence rates and empirical behavior." data-zh="从 MARS-Approx 的梯度差分修正项出发，梳理其在确定性与随机情形下同 Nesterov 加速（AGD / NAG I–III）之间的等价关系，以及收敛率与实践现象。">Tracing how the practical gradient-difference correction in MARS-Approx aligns with Nesterov acceleration in deterministic and stochastic settings (AGD and NAG I–III), along with convergence rates and empirical behavior.</p>
+            </div>
+          </li>
+          <li class="post-row">
+            <time datetime="2025-12-16">2025-12-16</time>
+            <div class="post-row-body">
+              <div class="post-row-head">
+                <a class="post-row-title" href="2025-12-16-adam-loss-spike/" data-lang-link data-en="Loss Spikes in Adam: Step-Size Amplification After Gradient Decay" data-zh="Loss Spike：当梯度持续减小时的 Adam 步长放大">Loss Spikes in Adam: Step-Size Amplification After Gradient Decay</a>
+                <span class="post-row-meta" data-en="5 min" data-zh="约 4 分钟">5 min</span>
+              </div>
+              <p class="post-row-summary" data-en="Starting from the theoretical upper bound on Adam&#x27;s update magnitude, modeling a three-phase mechanism showing how timescale mismatch between first and second moments triggers an order-of-magnitude step-size jump and loss spike after gradients shrink." data-zh="从 Adam 更新幅度的理论上界出发，通过三阶段动力学模型分析：为何在梯度同向减小后恢复正常梯度时，一、二阶动量衰减失配会引发数量级的步长放大与 Loss Spike。">Starting from the theoretical upper bound on Adam&#x27;s update magnitude, modeling a three-phase mechanism showing how timescale mismatch between first and second moments triggers an order-of-magnitude step-size jump and loss spike after gradients shrink.</p>
+            </div>
+          </li>
+        </ul>
+      </section>
+      <section class="category-block" id="systems">
+        <h3 class="category-heading" data-en="Systems &amp; Kernels" data-zh="系统与算子">Systems &amp; Kernels</h3>
+        <ul class="post-list">
+          <li class="post-row">
+            <time datetime="2026-11-06">2026-11-06</time>
+            <div class="post-row-body">
+              <div class="post-row-head">
+                <a class="post-row-title" href="2026-11-06-cuda-kernel-paths/" data-lang-link data-en="Two Paths of CUDA Kernel Optimization" data-zh="算子优化的两条路径（CUDA）">Two Paths of CUDA Kernel Optimization</a>
+                <span class="post-row-meta" data-en="2 min" data-zh="约 2 分钟">2 min</span>
+              </div>
+              <p class="post-row-summary" data-en="Comparing the two primary compilation and programming paths in modern CUDA kernel optimization (the PTX stack vs. cuTile / CUDA Tile IR), along with trade-offs across control, engineering cost, and research entry points." data-zh="对比 CUDA 生态中算子优化的两条编译与编程路径（PTX 路线与 CUDA Tile IR / cuTile 路线），整理不同工具链在底层控制能力、开发成本与研究切入点上的取舍。">Comparing the two primary compilation and programming paths in modern CUDA kernel optimization (the PTX stack vs. cuTile / CUDA Tile IR), along with trade-offs across control, engineering cost, and research entry points.</p>
+            </div>
+          </li>
+          <li class="post-row">
+            <time datetime="2026-10-31">2026-10-31</time>
+            <div class="post-row-body">
+              <div class="post-row-head">
+                <a class="post-row-title" href="2026-10-31-gpu-kernel-optimization/" data-lang-link data-en="GPU Optimization: Four Abstraction Layers and Two Optimization Paths" data-zh="GPU 算子优化：四层抽象与两类路径">GPU Optimization: Four Abstraction Layers and Two Optimization Paths</a>
+                <span class="post-row-meta" data-en="3 min" data-zh="约 3 分钟">3 min</span>
+              </div>
+              <p class="post-row-summary" data-en="Organizing GPU optimization around four abstraction layers (graph, data, execution, hardware) and two optimization paths (intra-kernel vs. cross-kernel), illustrated with compilation pipelines, thread mapping, and SM execution diagrams." data-zh="建立从计算图、Kernel（数据与执行层级）到 GPU 硬件的四层抽象模型，梳理 Kernel 内部优化与跨 Kernel 图优化两条路径，并配合编译路径与 SM 调度图示具象理解执行机制。">Organizing GPU optimization around four abstraction layers (graph, data, execution, hardware) and two optimization paths (intra-kernel vs. cross-kernel), illustrated with compilation pipelines, thread mapping, and SM execution diagrams.</p>
+            </div>
+          </li>
+          <li class="post-row">
+            <time datetime="2026-10-28">2026-10-28</time>
+            <div class="post-row-body">
+              <div class="post-row-head">
+                <a class="post-row-title" href="2026-10-28-triton-vs-cuda-cpp/" data-lang-link data-en="Core Distinctions Between Triton and CUDA C++" data-zh="Triton 与 CUDA C++ 的核心区别">Core Distinctions Between Triton and CUDA C++</a>
+                <span class="post-row-meta" data-en="3 min" data-zh="约 3 分钟">3 min</span>
+              </div>
+              <p class="post-row-summary" data-en="Comparing Triton and CUDA C++ across programming abstraction, thread mapping, and hardware control, and unpacking the three hierarchies (data, execution, hardware) through a 4096×4096 matrix multiplication." data-zh="系统对比 Triton 与 CUDA C++ 在抽象层级、线程映射与硬件控制上的差异，并沿着数据、执行与硬件三层粒度用 4096×4096 矩阵乘法厘清 Tile 的核心作用。">Comparing Triton and CUDA C++ across programming abstraction, thread mapping, and hardware control, and unpacking the three hierarchies (data, execution, hardware) through a 4096×4096 matrix multiplication.</p>
+            </div>
+          </li>
+          <li class="post-row">
+            <time datetime="2026-10-24">2026-10-24</time>
+            <div class="post-row-body">
+              <div class="post-row-head">
+                <a class="post-row-title" href="2026-10-24-deepgemm-day-0/" data-lang-link data-en="DeepGEMM Day 0: Six Core Concepts and GPU Hardware Constants" data-zh="DeepGEMM Day 0：六个核心概念与 GPU 硬件常数">DeepGEMM Day 0: Six Core Concepts and GPU Hardware Constants</a>
+                <span class="post-row-meta" data-en="11 min" data-zh="约 12 分钟">11 min</span>
+              </div>
+              <p class="post-row-summary" data-en="Reviewing the six foundational GPU concepts behind DeepGEMM (SM, Warp/Thread Block, Shared Memory/Registers, Tensor Core/WGMMA, TMA, Pipeline/Occupancy) alongside an H100 hardware constants cheat sheet." data-zh="系统梳理阅读 DeepGEMM 前必须掌握的 6 组 GPU 核心概念（SM、Warp/Block、Shared Memory/Registers、Tensor Core/WGMMA、TMA、Pipeline/Occupancy）以及基于 H100 的硬件常数速查表。">Reviewing the six foundational GPU concepts behind DeepGEMM (SM, Warp/Thread Block, Shared Memory/Registers, Tensor Core/WGMMA, TMA, Pipeline/Occupancy) alongside an H100 hardware constants cheat sheet.</p>
+            </div>
+          </li>
+          <li class="post-row">
+            <time datetime="2026-08-28">2026-08-28</time>
+            <div class="post-row-body">
+              <div class="post-row-head">
+                <a class="post-row-title" href="2026-08-28-complexity-and-flops-gap/" data-lang-link data-en="The Gap Between Asymptotic Complexity and Actual FLOPs" data-zh="计算复杂度与实际 FLOPs 的 Gap">The Gap Between Asymptotic Complexity and Actual FLOPs</a>
+                <span class="post-row-meta" data-en="6 min" data-zh="约 6 分钟">6 min</span>
+              </div>
+              <p class="post-row-summary" data-en="Comparing Newton–Schulz iterations in Muon against SVD to unpack the hierarchy from Big-O complexity and FLOP count to GEMM/Tensor Core throughput and arithmetic intensity." data-zh="从 Muon 中的 Newton–Schulz 迭代与 SVD 对比出发，理解 Big-O 复杂度、FLOPs、GEMM/Tensor Core 吞吐与 Arithmetic Intensity 之间的层次差异。">Comparing Newton–Schulz iterations in Muon against SVD to unpack the hierarchy from Big-O complexity and FLOP count to GEMM/Tensor Core throughput and arithmetic intensity.</p>
+            </div>
+          </li>
+        </ul>
+      </section>
+      <section class="category-block" id="architecture">
+        <h3 class="category-heading" data-en="Architecture &amp; Inference" data-zh="架构与推理">Architecture &amp; Inference</h3>
+        <ul class="post-list">
+          <li class="post-row">
+            <time datetime="2026-09-14">2026-09-14</time>
+            <div class="post-row-body">
+              <div class="post-row-head">
+                <a class="post-row-title" href="2026-09-14-how-kv-cache-works/" data-lang-link data-en="Where Does KV Cache Come From?" data-zh="KV Cache 是怎么来的？">Where Does KV Cache Come From?</a>
+                <span class="post-row-meta" data-en="4 min" data-zh="约 3 分钟">4 min</span>
+              </div>
+              <p class="post-row-summary" data-en="Walking through causal self-attention in autoregressive decoding to explain why we cache K and V rather than Q or QK^T, why KV memory scales as L × T, and how this connects to Looped Transformers." data-zh="从 causal self-attention 的计算流出发，厘清为什么自回归推理缓存的是 K、V 而不是 Q 或 QK^T，以及 KV Cache 显存规模与 Looped Transformer 的联系。">Walking through causal self-attention in autoregressive decoding to explain why we cache K and V rather than Q or QK^T, why KV memory scales as L × T, and how this connects to Looped Transformers.</p>
+            </div>
+          </li>
+          <li class="post-row">
+            <time datetime="2026-09-13">2026-09-13</time>
+            <div class="post-row-body">
+              <div class="post-row-head">
+                <a class="post-row-title" href="2026-09-13-fixed-depth-and-thinking-time/" data-lang-link data-en="Why Is a Model&#x27;s Thinking Time Limited by Fixed Depth?" data-zh="为什么说模型的思考时间会被固定层数限制？">Why Is a Model&#x27;s Thinking Time Limited by Fixed Depth?</a>
+                <span class="post-row-meta" data-en="4 min" data-zh="约 4 分钟">4 min</span>
+              </div>
+              <p class="post-row-summary" data-en="Examining why fixed Transformer depth caps per-token sequential compute, and how Chain-of-Thought turns next-token prediction itself into iterative computation over externalized token state." data-zh="从固定层数带来的单 token 串行计算深度上限出发，理解为什么 CoT 没有改变 next-token prediction，而是把 token 变成了迭代计算的中间状态。">Examining why fixed Transformer depth caps per-token sequential compute, and how Chain-of-Thought turns next-token prediction itself into iterative computation over externalized token state.</p>
+            </div>
+          </li>
+        </ul>
+      </section>
+      <section class="category-block" id="essays">
+        <h3 class="category-heading" data-en="Essays &amp; Reading Notes" data-zh="随笔与摘录">Essays &amp; Reading Notes</h3>
+        <ul class="post-list">
+          <li class="post-row">
+            <time datetime="2026-10-25">2026-10-25</time>
+            <div class="post-row-body">
+              <div class="post-row-head">
+                <a class="post-row-title" href="2026-10-25-on-research-taste/" data-lang-link data-en="[Curated Reading] On Research Taste" data-zh="【摘录】浅谈科研审美">[Curated Reading] On Research Taste</a>
+                <span class="post-row-meta" data-en="15 min" data-zh="约 16 分钟">15 min</span>
+              </div>
+              <p class="post-row-summary" data-en="[Curated Reading] A saved and translated essay originally found on Xiaohongshu: why good research taste is neither SOTA chasing nor clever gap-filling, broken down into five dimensions and six daily habits." data-zh="【非原创摘录】整理自小红书的一篇科研品味长文：探讨为何好的科研 taste 不等于追逐 SOTA 或聪明地占坑，拆解五个能力维度与六条日常训练方法。">[Curated Reading] A saved and translated essay originally found on Xiaohongshu: why good research taste is neither SOTA chasing nor clever gap-filling, broken down into five dimensions and six daily habits.</p>
+            </div>
+          </li>
+        </ul>
+      </section>
+  </main>
+
+  <footer class="footer">
+    <span data-en="Da Chang · Shenzhen Institute of Advanced Technology, Chinese Academy of Sciences" data-zh="昌达 · 中国科学院深圳先进技术研究院">Da Chang · Shenzhen Institute of Advanced Technology, Chinese Academy of Sciences</span>
+    <a href="../" data-lang-link data-en="← Academic Homepage" data-zh="← 返回个人主页">← Academic Homepage</a>
+  </footer>
+
+<script src="assets/blog.js"></script>
+</body>
+</html>

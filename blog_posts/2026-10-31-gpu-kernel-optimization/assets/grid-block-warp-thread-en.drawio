@@ -1,0 +1,194 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mxfile host="Electron" type="device">
+  <diagram id="diag-1" name="Grid Block Warp Thread">
+    <mxGraphModel dx="0" dy="0" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="780" pageHeight="558" background="#FDFCF9">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="2" value="" style="rounded=1;whiteSpace=wrap;html=1;arcSize=3;fillColor=#FDFCF9;strokeColor=#DFDED5;strokeWidth=1;fontColor=#202527;fontSize=13;fontFamily=PingFang SC, Helvetica Neue, Arial, sans-serif;fontStyle=0;align=center;verticalAlign=middle;spacingLeft=8;spacingRight=8;spacingTop=4;spacingBottom=4;" vertex="1" parent="1">
+          <mxGeometry x="8" y="8" width="764" height="542" as="geometry" />
+        </mxCell>
+        <mxCell id="3" value="" style="rounded=1;whiteSpace=wrap;html=1;arcSize=8;fillColor=#FAF9F5;strokeColor=#D5D3C8;strokeWidth=1;fontColor=#202527;fontSize=13;fontFamily=PingFang SC, Helvetica Neue, Arial, sans-serif;fontStyle=0;align=center;verticalAlign=middle;spacingLeft=8;spacingRight=8;spacingTop=4;spacingBottom=4;" vertex="1" parent="1">
+          <mxGeometry x="28" y="22" width="724" height="102" as="geometry" />
+        </mxCell>
+        <mxCell id="4" value="Grid" style="rounded=0;whiteSpace=wrap;html=1;arcSize=10;fillColor=none;strokeColor=none;strokeWidth=0;fontColor=#202527;fontSize=14.5;fontFamily=PingFang SC, Helvetica Neue, Arial, sans-serif;fontStyle=1;align=left;verticalAlign=middle;spacingLeft=8;spacingRight=8;spacingTop=4;spacingBottom=4;" vertex="1" parent="1">
+          <mxGeometry x="42" y="28" width="220" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="5" value="1 Kernel Launch · 1024 elements" style="rounded=0;whiteSpace=wrap;html=1;arcSize=10;fillColor=none;strokeColor=none;strokeWidth=0;fontColor=#565F60;fontSize=12;fontFamily=PingFang SC, Helvetica Neue, Arial, sans-serif;fontStyle=0;align=right;verticalAlign=middle;spacingLeft=8;spacingRight=8;spacingTop=4;spacingBottom=4;" vertex="1" parent="1">
+          <mxGeometry x="460" y="28" width="278" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="6" value="&lt;div style=&quot;line-height:1.35;&quot;&gt;&lt;span style=&quot;font-size:13.5px;font-weight:600;color:#202527;&quot;&gt;Block 0&lt;/span&gt;&lt;br/&gt;&lt;span style=&quot;font-size:11.5px;font-weight:400;color:#565F60;&quot;&gt;0–255&lt;/span&gt;&lt;/div&gt;" style="rounded=1;whiteSpace=wrap;html=1;arcSize=14;fillColor=#FDFCF9;strokeColor=#D5D3C8;strokeWidth=1;fontColor=#202527;fontSize=13;fontFamily=PingFang SC, Helvetica Neue, Arial, sans-serif;fontStyle=0;align=center;verticalAlign=middle;spacingLeft=8;spacingRight=8;spacingTop=4;spacingBottom=4;" vertex="1" parent="1">
+          <mxGeometry x="44" y="58" width="164" height="54" as="geometry" />
+        </mxCell>
+        <mxCell id="7" value="&lt;div style=&quot;line-height:1.35;&quot;&gt;&lt;span style=&quot;font-size:13.5px;font-weight:600;color:#1B4B54;&quot;&gt;Block 1&lt;/span&gt;&lt;br/&gt;&lt;span style=&quot;font-size:11.5px;font-weight:400;color:#565F60;&quot;&gt;256–511&lt;/span&gt;&lt;/div&gt;" style="rounded=1;whiteSpace=wrap;html=1;arcSize=14;fillColor=#E8F1F2;strokeColor=#215963;strokeWidth=1.4;fontColor=#202527;fontSize=13;fontFamily=PingFang SC, Helvetica Neue, Arial, sans-serif;fontStyle=0;align=center;verticalAlign=middle;spacingLeft=8;spacingRight=8;spacingTop=4;spacingBottom=4;" vertex="1" parent="1">
+          <mxGeometry x="220" y="58" width="164" height="54" as="geometry" />
+        </mxCell>
+        <mxCell id="8" value="&lt;div style=&quot;line-height:1.35;&quot;&gt;&lt;span style=&quot;font-size:13.5px;font-weight:600;color:#202527;&quot;&gt;Block 2&lt;/span&gt;&lt;br/&gt;&lt;span style=&quot;font-size:11.5px;font-weight:400;color:#565F60;&quot;&gt;512–767&lt;/span&gt;&lt;/div&gt;" style="rounded=1;whiteSpace=wrap;html=1;arcSize=14;fillColor=#FDFCF9;strokeColor=#D5D3C8;strokeWidth=1;fontColor=#202527;fontSize=13;fontFamily=PingFang SC, Helvetica Neue, Arial, sans-serif;fontStyle=0;align=center;verticalAlign=middle;spacingLeft=8;spacingRight=8;spacingTop=4;spacingBottom=4;" vertex="1" parent="1">
+          <mxGeometry x="396" y="58" width="164" height="54" as="geometry" />
+        </mxCell>
+        <mxCell id="9" value="&lt;div style=&quot;line-height:1.35;&quot;&gt;&lt;span style=&quot;font-size:13.5px;font-weight:600;color:#202527;&quot;&gt;Block 3&lt;/span&gt;&lt;br/&gt;&lt;span style=&quot;font-size:11.5px;font-weight:400;color:#565F60;&quot;&gt;768–1023&lt;/span&gt;&lt;/div&gt;" style="rounded=1;whiteSpace=wrap;html=1;arcSize=14;fillColor=#FDFCF9;strokeColor=#D5D3C8;strokeWidth=1;fontColor=#202527;fontSize=13;fontFamily=PingFang SC, Helvetica Neue, Arial, sans-serif;fontStyle=0;align=center;verticalAlign=middle;spacingLeft=8;spacingRight=8;spacingTop=4;spacingBottom=4;" vertex="1" parent="1">
+          <mxGeometry x="572" y="58" width="164" height="54" as="geometry" />
+        </mxCell>
+        <mxCell id="10" value="" style="endArrow=classic;endSize=5;html=1;rounded=1;strokeColor=#7A8485;strokeWidth=1.4;edgeStyle=none;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="390" y="126" as="sourcePoint" />
+            <mxPoint x="390" y="158" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="11" value="Expand Block 1" style="rounded=0;whiteSpace=wrap;html=1;arcSize=10;fillColor=none;strokeColor=none;strokeWidth=0;fontColor=#1B4B54;fontSize=12;fontFamily=PingFang SC, Helvetica Neue, Arial, sans-serif;fontStyle=1;align=left;verticalAlign=middle;spacingLeft=8;spacingRight=8;spacingTop=4;spacingBottom=4;" vertex="1" parent="1">
+          <mxGeometry x="402" y="129" width="200" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="12" value="" style="rounded=1;whiteSpace=wrap;html=1;arcSize=8;fillColor=#FAF9F5;strokeColor=#D5D3C8;strokeWidth=1;fontColor=#202527;fontSize=13;fontFamily=PingFang SC, Helvetica Neue, Arial, sans-serif;fontStyle=0;align=center;verticalAlign=middle;spacingLeft=8;spacingRight=8;spacingTop=4;spacingBottom=4;" vertex="1" parent="1">
+          <mxGeometry x="28" y="162" width="724" height="150" as="geometry" />
+        </mxCell>
+        <mxCell id="13" value="Block 1" style="rounded=0;whiteSpace=wrap;html=1;arcSize=10;fillColor=none;strokeColor=none;strokeWidth=0;fontColor=#1B4B54;fontSize=14.5;fontFamily=PingFang SC, Helvetica Neue, Arial, sans-serif;fontStyle=1;align=left;verticalAlign=middle;spacingLeft=8;spacingRight=8;spacingTop=4;spacingBottom=4;" vertex="1" parent="1">
+          <mxGeometry x="42" y="168" width="220" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="14" value="256 Threads (8 Warps)" style="rounded=0;whiteSpace=wrap;html=1;arcSize=10;fillColor=none;strokeColor=none;strokeWidth=0;fontColor=#565F60;fontSize=12;fontFamily=PingFang SC, Helvetica Neue, Arial, sans-serif;fontStyle=0;align=right;verticalAlign=middle;spacingLeft=8;spacingRight=8;spacingTop=4;spacingBottom=4;" vertex="1" parent="1">
+          <mxGeometry x="500" y="168" width="238" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="15" value="&lt;div style=&quot;line-height:1.35;&quot;&gt;&lt;span style=&quot;font-size:13px;font-weight:600;color:#1B4B54;&quot;&gt;Warp 0&lt;/span&gt;&lt;br/&gt;&lt;span style=&quot;font-size:11px;font-weight:400;color:#565F60;&quot;&gt;32 threads&lt;/span&gt;&lt;/div&gt;" style="rounded=1;whiteSpace=wrap;html=1;arcSize=14;fillColor=#E8F1F2;strokeColor=#215963;strokeWidth=1.4;fontColor=#202527;fontSize=13;fontFamily=PingFang SC, Helvetica Neue, Arial, sans-serif;fontStyle=0;align=center;verticalAlign=middle;spacingLeft=8;spacingRight=8;spacingTop=4;spacingBottom=4;" vertex="1" parent="1">
+          <mxGeometry x="44" y="198" width="164" height="46" as="geometry" />
+        </mxCell>
+        <mxCell id="16" value="&lt;div style=&quot;line-height:1.35;&quot;&gt;&lt;span style=&quot;font-size:13px;font-weight:600;color:#202527;&quot;&gt;Warp 1&lt;/span&gt;&lt;br/&gt;&lt;span style=&quot;font-size:11px;font-weight:400;color:#565F60;&quot;&gt;32 threads&lt;/span&gt;&lt;/div&gt;" style="rounded=1;whiteSpace=wrap;html=1;arcSize=14;fillColor=#EBF2EC;strokeColor=#C5D7CB;strokeWidth=1;fontColor=#202527;fontSize=13;fontFamily=PingFang SC, Helvetica Neue, Arial, sans-serif;fontStyle=0;align=center;verticalAlign=middle;spacingLeft=8;spacingRight=8;spacingTop=4;spacingBottom=4;" vertex="1" parent="1">
+          <mxGeometry x="220" y="198" width="164" height="46" as="geometry" />
+        </mxCell>
+        <mxCell id="17" value="&lt;div style=&quot;line-height:1.35;&quot;&gt;&lt;span style=&quot;font-size:13px;font-weight:600;color:#202527;&quot;&gt;Warp 2&lt;/span&gt;&lt;br/&gt;&lt;span style=&quot;font-size:11px;font-weight:400;color:#565F60;&quot;&gt;32 threads&lt;/span&gt;&lt;/div&gt;" style="rounded=1;whiteSpace=wrap;html=1;arcSize=14;fillColor=#EBF2EC;strokeColor=#C5D7CB;strokeWidth=1;fontColor=#202527;fontSize=13;fontFamily=PingFang SC, Helvetica Neue, Arial, sans-serif;fontStyle=0;align=center;verticalAlign=middle;spacingLeft=8;spacingRight=8;spacingTop=4;spacingBottom=4;" vertex="1" parent="1">
+          <mxGeometry x="396" y="198" width="164" height="46" as="geometry" />
+        </mxCell>
+        <mxCell id="18" value="&lt;div style=&quot;line-height:1.35;&quot;&gt;&lt;span style=&quot;font-size:13px;font-weight:600;color:#202527;&quot;&gt;Warp 3&lt;/span&gt;&lt;br/&gt;&lt;span style=&quot;font-size:11px;font-weight:400;color:#565F60;&quot;&gt;32 threads&lt;/span&gt;&lt;/div&gt;" style="rounded=1;whiteSpace=wrap;html=1;arcSize=14;fillColor=#EBF2EC;strokeColor=#C5D7CB;strokeWidth=1;fontColor=#202527;fontSize=13;fontFamily=PingFang SC, Helvetica Neue, Arial, sans-serif;fontStyle=0;align=center;verticalAlign=middle;spacingLeft=8;spacingRight=8;spacingTop=4;spacingBottom=4;" vertex="1" parent="1">
+          <mxGeometry x="572" y="198" width="164" height="46" as="geometry" />
+        </mxCell>
+        <mxCell id="19" value="&lt;div style=&quot;line-height:1.35;&quot;&gt;&lt;span style=&quot;font-size:13px;font-weight:600;color:#202527;&quot;&gt;Warp 4&lt;/span&gt;&lt;br/&gt;&lt;span style=&quot;font-size:11px;font-weight:400;color:#565F60;&quot;&gt;32 threads&lt;/span&gt;&lt;/div&gt;" style="rounded=1;whiteSpace=wrap;html=1;arcSize=14;fillColor=#EBF2EC;strokeColor=#C5D7CB;strokeWidth=1;fontColor=#202527;fontSize=13;fontFamily=PingFang SC, Helvetica Neue, Arial, sans-serif;fontStyle=0;align=center;verticalAlign=middle;spacingLeft=8;spacingRight=8;spacingTop=4;spacingBottom=4;" vertex="1" parent="1">
+          <mxGeometry x="44" y="252" width="164" height="46" as="geometry" />
+        </mxCell>
+        <mxCell id="20" value="&lt;div style=&quot;line-height:1.35;&quot;&gt;&lt;span style=&quot;font-size:13px;font-weight:600;color:#202527;&quot;&gt;Warp 5&lt;/span&gt;&lt;br/&gt;&lt;span style=&quot;font-size:11px;font-weight:400;color:#565F60;&quot;&gt;32 threads&lt;/span&gt;&lt;/div&gt;" style="rounded=1;whiteSpace=wrap;html=1;arcSize=14;fillColor=#EBF2EC;strokeColor=#C5D7CB;strokeWidth=1;fontColor=#202527;fontSize=13;fontFamily=PingFang SC, Helvetica Neue, Arial, sans-serif;fontStyle=0;align=center;verticalAlign=middle;spacingLeft=8;spacingRight=8;spacingTop=4;spacingBottom=4;" vertex="1" parent="1">
+          <mxGeometry x="220" y="252" width="164" height="46" as="geometry" />
+        </mxCell>
+        <mxCell id="21" value="&lt;div style=&quot;line-height:1.35;&quot;&gt;&lt;span style=&quot;font-size:13px;font-weight:600;color:#202527;&quot;&gt;Warp 6&lt;/span&gt;&lt;br/&gt;&lt;span style=&quot;font-size:11px;font-weight:400;color:#565F60;&quot;&gt;32 threads&lt;/span&gt;&lt;/div&gt;" style="rounded=1;whiteSpace=wrap;html=1;arcSize=14;fillColor=#EBF2EC;strokeColor=#C5D7CB;strokeWidth=1;fontColor=#202527;fontSize=13;fontFamily=PingFang SC, Helvetica Neue, Arial, sans-serif;fontStyle=0;align=center;verticalAlign=middle;spacingLeft=8;spacingRight=8;spacingTop=4;spacingBottom=4;" vertex="1" parent="1">
+          <mxGeometry x="396" y="252" width="164" height="46" as="geometry" />
+        </mxCell>
+        <mxCell id="22" value="&lt;div style=&quot;line-height:1.35;&quot;&gt;&lt;span style=&quot;font-size:13px;font-weight:600;color:#202527;&quot;&gt;Warp 7&lt;/span&gt;&lt;br/&gt;&lt;span style=&quot;font-size:11px;font-weight:400;color:#565F60;&quot;&gt;32 threads&lt;/span&gt;&lt;/div&gt;" style="rounded=1;whiteSpace=wrap;html=1;arcSize=14;fillColor=#EBF2EC;strokeColor=#C5D7CB;strokeWidth=1;fontColor=#202527;fontSize=13;fontFamily=PingFang SC, Helvetica Neue, Arial, sans-serif;fontStyle=0;align=center;verticalAlign=middle;spacingLeft=8;spacingRight=8;spacingTop=4;spacingBottom=4;" vertex="1" parent="1">
+          <mxGeometry x="572" y="252" width="164" height="46" as="geometry" />
+        </mxCell>
+        <mxCell id="23" value="" style="endArrow=classic;endSize=5;html=1;rounded=1;strokeColor=#7A8485;strokeWidth=1.4;edgeStyle=none;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="390" y="314" as="sourcePoint" />
+            <mxPoint x="390" y="346" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="24" value="Expand Warp 0" style="rounded=0;whiteSpace=wrap;html=1;arcSize=10;fillColor=none;strokeColor=none;strokeWidth=0;fontColor=#8C3220;fontSize=12;fontFamily=PingFang SC, Helvetica Neue, Arial, sans-serif;fontStyle=1;align=left;verticalAlign=middle;spacingLeft=8;spacingRight=8;spacingTop=4;spacingBottom=4;" vertex="1" parent="1">
+          <mxGeometry x="402" y="317" width="200" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="25" value="" style="rounded=1;whiteSpace=wrap;html=1;arcSize=8;fillColor=#FAF9F5;strokeColor=#D5D3C8;strokeWidth=1;fontColor=#202527;fontSize=13;fontFamily=PingFang SC, Helvetica Neue, Arial, sans-serif;fontStyle=0;align=center;verticalAlign=middle;spacingLeft=8;spacingRight=8;spacingTop=4;spacingBottom=4;" vertex="1" parent="1">
+          <mxGeometry x="28" y="350" width="724" height="156" as="geometry" />
+        </mxCell>
+        <mxCell id="26" value="32 Threads" style="rounded=0;whiteSpace=wrap;html=1;arcSize=10;fillColor=none;strokeColor=none;strokeWidth=0;fontColor=#202527;fontSize=14;fontFamily=PingFang SC, Helvetica Neue, Arial, sans-serif;fontStyle=1;align=left;verticalAlign=middle;spacingLeft=8;spacingRight=8;spacingTop=4;spacingBottom=4;" vertex="1" parent="1">
+          <mxGeometry x="42" y="356" width="220" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="27" value="Intra-warp lane indices in Warp 0" style="rounded=0;whiteSpace=wrap;html=1;arcSize=10;fillColor=none;strokeColor=none;strokeWidth=0;fontColor=#565F60;fontSize=11.8;fontFamily=PingFang SC, Helvetica Neue, Arial, sans-serif;fontStyle=0;align=right;verticalAlign=middle;spacingLeft=8;spacingRight=8;spacingTop=4;spacingBottom=4;" vertex="1" parent="1">
+          <mxGeometry x="450" y="356" width="288" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="28" value="0" style="rounded=1;whiteSpace=wrap;html=1;arcSize=22;fillColor=#F7ECE9;strokeColor=#B5624E;strokeWidth=0.9;fontColor=#8C3220;fontSize=11.5;fontFamily=PingFang SC, Helvetica Neue, Arial, sans-serif;fontStyle=1;align=center;verticalAlign=middle;spacingLeft=8;spacingRight=8;spacingTop=4;spacingBottom=4;" vertex="1" parent="1">
+          <mxGeometry x="44" y="386" width="80" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="29" value="1" style="rounded=1;whiteSpace=wrap;html=1;arcSize=22;fillColor=#F7ECE9;strokeColor=#B5624E;strokeWidth=0.9;fontColor=#8C3220;fontSize=11.5;fontFamily=PingFang SC, Helvetica Neue, Arial, sans-serif;fontStyle=1;align=center;verticalAlign=middle;spacingLeft=8;spacingRight=8;spacingTop=4;spacingBottom=4;" vertex="1" parent="1">
+          <mxGeometry x="132" y="386" width="80" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="30" value="2" style="rounded=1;whiteSpace=wrap;html=1;arcSize=22;fillColor=#F7ECE9;strokeColor=#B5624E;strokeWidth=0.9;fontColor=#8C3220;fontSize=11.5;fontFamily=PingFang SC, Helvetica Neue, Arial, sans-serif;fontStyle=1;align=center;verticalAlign=middle;spacingLeft=8;spacingRight=8;spacingTop=4;spacingBottom=4;" vertex="1" parent="1">
+          <mxGeometry x="220" y="386" width="80" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="31" value="3" style="rounded=1;whiteSpace=wrap;html=1;arcSize=22;fillColor=#F7ECE9;strokeColor=#B5624E;strokeWidth=0.9;fontColor=#8C3220;fontSize=11.5;fontFamily=PingFang SC, Helvetica Neue, Arial, sans-serif;fontStyle=1;align=center;verticalAlign=middle;spacingLeft=8;spacingRight=8;spacingTop=4;spacingBottom=4;" vertex="1" parent="1">
+          <mxGeometry x="308" y="386" width="80" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="32" value="4" style="rounded=1;whiteSpace=wrap;html=1;arcSize=22;fillColor=#F7ECE9;strokeColor=#B5624E;strokeWidth=0.9;fontColor=#8C3220;fontSize=11.5;fontFamily=PingFang SC, Helvetica Neue, Arial, sans-serif;fontStyle=1;align=center;verticalAlign=middle;spacingLeft=8;spacingRight=8;spacingTop=4;spacingBottom=4;" vertex="1" parent="1">
+          <mxGeometry x="396" y="386" width="80" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="33" value="5" style="rounded=1;whiteSpace=wrap;html=1;arcSize=22;fillColor=#F7ECE9;strokeColor=#B5624E;strokeWidth=0.9;fontColor=#8C3220;fontSize=11.5;fontFamily=PingFang SC, Helvetica Neue, Arial, sans-serif;fontStyle=1;align=center;verticalAlign=middle;spacingLeft=8;spacingRight=8;spacingTop=4;spacingBottom=4;" vertex="1" parent="1">
+          <mxGeometry x="484" y="386" width="80" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="34" value="6" style="rounded=1;whiteSpace=wrap;html=1;arcSize=22;fillColor=#F7ECE9;strokeColor=#B5624E;strokeWidth=0.9;fontColor=#8C3220;fontSize=11.5;fontFamily=PingFang SC, Helvetica Neue, Arial, sans-serif;fontStyle=1;align=center;verticalAlign=middle;spacingLeft=8;spacingRight=8;spacingTop=4;spacingBottom=4;" vertex="1" parent="1">
+          <mxGeometry x="572" y="386" width="80" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="35" value="7" style="rounded=1;whiteSpace=wrap;html=1;arcSize=22;fillColor=#F7ECE9;strokeColor=#B5624E;strokeWidth=0.9;fontColor=#8C3220;fontSize=11.5;fontFamily=PingFang SC, Helvetica Neue, Arial, sans-serif;fontStyle=1;align=center;verticalAlign=middle;spacingLeft=8;spacingRight=8;spacingTop=4;spacingBottom=4;" vertex="1" parent="1">
+          <mxGeometry x="660" y="386" width="80" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="36" value="8" style="rounded=1;whiteSpace=wrap;html=1;arcSize=22;fillColor=#F7ECE9;strokeColor=#B5624E;strokeWidth=0.9;fontColor=#8C3220;fontSize=11.5;fontFamily=PingFang SC, Helvetica Neue, Arial, sans-serif;fontStyle=1;align=center;verticalAlign=middle;spacingLeft=8;spacingRight=8;spacingTop=4;spacingBottom=4;" vertex="1" parent="1">
+          <mxGeometry x="44" y="414" width="80" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="37" value="9" style="rounded=1;whiteSpace=wrap;html=1;arcSize=22;fillColor=#F7ECE9;strokeColor=#B5624E;strokeWidth=0.9;fontColor=#8C3220;fontSize=11.5;fontFamily=PingFang SC, Helvetica Neue, Arial, sans-serif;fontStyle=1;align=center;verticalAlign=middle;spacingLeft=8;spacingRight=8;spacingTop=4;spacingBottom=4;" vertex="1" parent="1">
+          <mxGeometry x="132" y="414" width="80" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="38" value="10" style="rounded=1;whiteSpace=wrap;html=1;arcSize=22;fillColor=#F7ECE9;strokeColor=#B5624E;strokeWidth=0.9;fontColor=#8C3220;fontSize=11.5;fontFamily=PingFang SC, Helvetica Neue, Arial, sans-serif;fontStyle=1;align=center;verticalAlign=middle;spacingLeft=8;spacingRight=8;spacingTop=4;spacingBottom=4;" vertex="1" parent="1">
+          <mxGeometry x="220" y="414" width="80" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="39" value="11" style="rounded=1;whiteSpace=wrap;html=1;arcSize=22;fillColor=#F7ECE9;strokeColor=#B5624E;strokeWidth=0.9;fontColor=#8C3220;fontSize=11.5;fontFamily=PingFang SC, Helvetica Neue, Arial, sans-serif;fontStyle=1;align=center;verticalAlign=middle;spacingLeft=8;spacingRight=8;spacingTop=4;spacingBottom=4;" vertex="1" parent="1">
+          <mxGeometry x="308" y="414" width="80" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="40" value="12" style="rounded=1;whiteSpace=wrap;html=1;arcSize=22;fillColor=#F7ECE9;strokeColor=#B5624E;strokeWidth=0.9;fontColor=#8C3220;fontSize=11.5;fontFamily=PingFang SC, Helvetica Neue, Arial, sans-serif;fontStyle=1;align=center;verticalAlign=middle;spacingLeft=8;spacingRight=8;spacingTop=4;spacingBottom=4;" vertex="1" parent="1">
+          <mxGeometry x="396" y="414" width="80" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="41" value="13" style="rounded=1;whiteSpace=wrap;html=1;arcSize=22;fillColor=#F7ECE9;strokeColor=#B5624E;strokeWidth=0.9;fontColor=#8C3220;fontSize=11.5;fontFamily=PingFang SC, Helvetica Neue, Arial, sans-serif;fontStyle=1;align=center;verticalAlign=middle;spacingLeft=8;spacingRight=8;spacingTop=4;spacingBottom=4;" vertex="1" parent="1">
+          <mxGeometry x="484" y="414" width="80" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="42" value="14" style="rounded=1;whiteSpace=wrap;html=1;arcSize=22;fillColor=#F7ECE9;strokeColor=#B5624E;strokeWidth=0.9;fontColor=#8C3220;fontSize=11.5;fontFamily=PingFang SC, Helvetica Neue, Arial, sans-serif;fontStyle=1;align=center;verticalAlign=middle;spacingLeft=8;spacingRight=8;spacingTop=4;spacingBottom=4;" vertex="1" parent="1">
+          <mxGeometry x="572" y="414" width="80" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="43" value="15" style="rounded=1;whiteSpace=wrap;html=1;arcSize=22;fillColor=#F7ECE9;strokeColor=#B5624E;strokeWidth=0.9;fontColor=#8C3220;fontSize=11.5;fontFamily=PingFang SC, Helvetica Neue, Arial, sans-serif;fontStyle=1;align=center;verticalAlign=middle;spacingLeft=8;spacingRight=8;spacingTop=4;spacingBottom=4;" vertex="1" parent="1">
+          <mxGeometry x="660" y="414" width="80" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="44" value="16" style="rounded=1;whiteSpace=wrap;html=1;arcSize=22;fillColor=#F7ECE9;strokeColor=#B5624E;strokeWidth=0.9;fontColor=#8C3220;fontSize=11.5;fontFamily=PingFang SC, Helvetica Neue, Arial, sans-serif;fontStyle=1;align=center;verticalAlign=middle;spacingLeft=8;spacingRight=8;spacingTop=4;spacingBottom=4;" vertex="1" parent="1">
+          <mxGeometry x="44" y="442" width="80" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="45" value="17" style="rounded=1;whiteSpace=wrap;html=1;arcSize=22;fillColor=#F7ECE9;strokeColor=#B5624E;strokeWidth=0.9;fontColor=#8C3220;fontSize=11.5;fontFamily=PingFang SC, Helvetica Neue, Arial, sans-serif;fontStyle=1;align=center;verticalAlign=middle;spacingLeft=8;spacingRight=8;spacingTop=4;spacingBottom=4;" vertex="1" parent="1">
+          <mxGeometry x="132" y="442" width="80" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="46" value="18" style="rounded=1;whiteSpace=wrap;html=1;arcSize=22;fillColor=#F7ECE9;strokeColor=#B5624E;strokeWidth=0.9;fontColor=#8C3220;fontSize=11.5;fontFamily=PingFang SC, Helvetica Neue, Arial, sans-serif;fontStyle=1;align=center;verticalAlign=middle;spacingLeft=8;spacingRight=8;spacingTop=4;spacingBottom=4;" vertex="1" parent="1">
+          <mxGeometry x="220" y="442" width="80" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="47" value="19" style="rounded=1;whiteSpace=wrap;html=1;arcSize=22;fillColor=#F7ECE9;strokeColor=#B5624E;strokeWidth=0.9;fontColor=#8C3220;fontSize=11.5;fontFamily=PingFang SC, Helvetica Neue, Arial, sans-serif;fontStyle=1;align=center;verticalAlign=middle;spacingLeft=8;spacingRight=8;spacingTop=4;spacingBottom=4;" vertex="1" parent="1">
+          <mxGeometry x="308" y="442" width="80" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="48" value="20" style="rounded=1;whiteSpace=wrap;html=1;arcSize=22;fillColor=#F7ECE9;strokeColor=#B5624E;strokeWidth=0.9;fontColor=#8C3220;fontSize=11.5;fontFamily=PingFang SC, Helvetica Neue, Arial, sans-serif;fontStyle=1;align=center;verticalAlign=middle;spacingLeft=8;spacingRight=8;spacingTop=4;spacingBottom=4;" vertex="1" parent="1">
+          <mxGeometry x="396" y="442" width="80" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="49" value="21" style="rounded=1;whiteSpace=wrap;html=1;arcSize=22;fillColor=#F7ECE9;strokeColor=#B5624E;strokeWidth=0.9;fontColor=#8C3220;fontSize=11.5;fontFamily=PingFang SC, Helvetica Neue, Arial, sans-serif;fontStyle=1;align=center;verticalAlign=middle;spacingLeft=8;spacingRight=8;spacingTop=4;spacingBottom=4;" vertex="1" parent="1">
+          <mxGeometry x="484" y="442" width="80" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="50" value="22" style="rounded=1;whiteSpace=wrap;html=1;arcSize=22;fillColor=#F7ECE9;strokeColor=#B5624E;strokeWidth=0.9;fontColor=#8C3220;fontSize=11.5;fontFamily=PingFang SC, Helvetica Neue, Arial, sans-serif;fontStyle=1;align=center;verticalAlign=middle;spacingLeft=8;spacingRight=8;spacingTop=4;spacingBottom=4;" vertex="1" parent="1">
+          <mxGeometry x="572" y="442" width="80" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="51" value="23" style="rounded=1;whiteSpace=wrap;html=1;arcSize=22;fillColor=#F7ECE9;strokeColor=#B5624E;strokeWidth=0.9;fontColor=#8C3220;fontSize=11.5;fontFamily=PingFang SC, Helvetica Neue, Arial, sans-serif;fontStyle=1;align=center;verticalAlign=middle;spacingLeft=8;spacingRight=8;spacingTop=4;spacingBottom=4;" vertex="1" parent="1">
+          <mxGeometry x="660" y="442" width="80" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="52" value="24" style="rounded=1;whiteSpace=wrap;html=1;arcSize=22;fillColor=#F7ECE9;strokeColor=#B5624E;strokeWidth=0.9;fontColor=#8C3220;fontSize=11.5;fontFamily=PingFang SC, Helvetica Neue, Arial, sans-serif;fontStyle=1;align=center;verticalAlign=middle;spacingLeft=8;spacingRight=8;spacingTop=4;spacingBottom=4;" vertex="1" parent="1">
+          <mxGeometry x="44" y="470" width="80" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="53" value="25" style="rounded=1;whiteSpace=wrap;html=1;arcSize=22;fillColor=#F7ECE9;strokeColor=#B5624E;strokeWidth=0.9;fontColor=#8C3220;fontSize=11.5;fontFamily=PingFang SC, Helvetica Neue, Arial, sans-serif;fontStyle=1;align=center;verticalAlign=middle;spacingLeft=8;spacingRight=8;spacingTop=4;spacingBottom=4;" vertex="1" parent="1">
+          <mxGeometry x="132" y="470" width="80" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="54" value="26" style="rounded=1;whiteSpace=wrap;html=1;arcSize=22;fillColor=#F7ECE9;strokeColor=#B5624E;strokeWidth=0.9;fontColor=#8C3220;fontSize=11.5;fontFamily=PingFang SC, Helvetica Neue, Arial, sans-serif;fontStyle=1;align=center;verticalAlign=middle;spacingLeft=8;spacingRight=8;spacingTop=4;spacingBottom=4;" vertex="1" parent="1">
+          <mxGeometry x="220" y="470" width="80" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="55" value="27" style="rounded=1;whiteSpace=wrap;html=1;arcSize=22;fillColor=#F7ECE9;strokeColor=#B5624E;strokeWidth=0.9;fontColor=#8C3220;fontSize=11.5;fontFamily=PingFang SC, Helvetica Neue, Arial, sans-serif;fontStyle=1;align=center;verticalAlign=middle;spacingLeft=8;spacingRight=8;spacingTop=4;spacingBottom=4;" vertex="1" parent="1">
+          <mxGeometry x="308" y="470" width="80" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="56" value="28" style="rounded=1;whiteSpace=wrap;html=1;arcSize=22;fillColor=#F7ECE9;strokeColor=#B5624E;strokeWidth=0.9;fontColor=#8C3220;fontSize=11.5;fontFamily=PingFang SC, Helvetica Neue, Arial, sans-serif;fontStyle=1;align=center;verticalAlign=middle;spacingLeft=8;spacingRight=8;spacingTop=4;spacingBottom=4;" vertex="1" parent="1">
+          <mxGeometry x="396" y="470" width="80" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="57" value="29" style="rounded=1;whiteSpace=wrap;html=1;arcSize=22;fillColor=#F7ECE9;strokeColor=#B5624E;strokeWidth=0.9;fontColor=#8C3220;fontSize=11.5;fontFamily=PingFang SC, Helvetica Neue, Arial, sans-serif;fontStyle=1;align=center;verticalAlign=middle;spacingLeft=8;spacingRight=8;spacingTop=4;spacingBottom=4;" vertex="1" parent="1">
+          <mxGeometry x="484" y="470" width="80" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="58" value="30" style="rounded=1;whiteSpace=wrap;html=1;arcSize=22;fillColor=#F7ECE9;strokeColor=#B5624E;strokeWidth=0.9;fontColor=#8C3220;fontSize=11.5;fontFamily=PingFang SC, Helvetica Neue, Arial, sans-serif;fontStyle=1;align=center;verticalAlign=middle;spacingLeft=8;spacingRight=8;spacingTop=4;spacingBottom=4;" vertex="1" parent="1">
+          <mxGeometry x="572" y="470" width="80" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="59" value="31" style="rounded=1;whiteSpace=wrap;html=1;arcSize=22;fillColor=#F7ECE9;strokeColor=#B5624E;strokeWidth=0.9;fontColor=#8C3220;fontSize=11.5;fontFamily=PingFang SC, Helvetica Neue, Arial, sans-serif;fontStyle=1;align=center;verticalAlign=middle;spacingLeft=8;spacingRight=8;spacingTop=4;spacingBottom=4;" vertex="1" parent="1">
+          <mxGeometry x="660" y="470" width="80" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="60" value="Indices 0–31 are intra-warp lane IDs; within Block 1 they process global elements 256–287." style="rounded=0;whiteSpace=wrap;html=1;arcSize=10;fillColor=none;strokeColor=none;strokeWidth=0;fontColor=#565F60;fontSize=12;fontFamily=PingFang SC, Helvetica Neue, Arial, sans-serif;fontStyle=0;align=left;verticalAlign=middle;spacingLeft=8;spacingRight=8;spacingTop=4;spacingBottom=4;" vertex="1" parent="1">
+          <mxGeometry x="28" y="512" width="724" height="30" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

@@ -11,22 +11,32 @@
 <meta property="og:title" content="Da Chang — Academic Homepage" />
 <meta property="og:description" content="Third-year PhD candidate at Shenzhen Institute of Advanced Technology, Chinese Academy of Sciences & Pengcheng Laboratory." />
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23FAF9F5'/%3E%3Crect x='2' y='2' width='60' height='60' rx='10' fill='none' stroke='%23215963' stroke-opacity='0.28' stroke-width='2'/%3E%3Ctext x='32' y='44' text-anchor='middle' font-family='Georgia,serif' font-size='36' font-weight='600' fill='%23215963'%3ED%3C/text%3E%3C/svg%3E" />
+<script>
+  // Prevent flash of English only when ?lang=zh is explicitly requested
+  if (new URLSearchParams(window.location.search).get("lang") === "zh") {
+    document.documentElement.classList.add("lang-pending");
+  }
+</script>
+<noscript><style>html.lang-pending body { visibility: visible !important; }</style></noscript>
 <style>
   :root {
     --bg: #FAF9F5;
+    --surface: #FDFCF9;
+    --surface-muted: #F2F0E8;
     --ink: #202527;
     --muted: #565F60;
     --link: #215963;
     --link-underline: #A9BDBB;
     --link-soft: rgba(33, 89, 99, 0.085);
+    --link-border: rgba(33, 89, 99, 0.24);
     --accent: #A03925;
     --accent-soft: rgba(160, 57, 37, 0.072);
-    --line: #DEDED5;
-    --line-soft: #E8E7DF;
+    --line: #DFDED5;
+    --line-soft: #EAE9E1;
     --serif: "Iowan Old Style", "Palatino Linotype", Georgia, "Songti SC", "STSong", "Noto Serif SC", serif;
     --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
     --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-    scroll-padding-top: 20px;
+    scroll-padding-top: 24px;
   }
 
   *, *::before, *::after { box-sizing: border-box; }
@@ -35,68 +45,97 @@
     background: var(--bg);
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
+    scroll-behavior: smooth;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+  }
+  html.lang-pending body { visibility: hidden; }
+
+  ::selection {
+    background: rgba(33, 89, 99, 0.16);
+    color: var(--ink);
   }
 
   body {
     margin: 0 auto;
-    max-width: 1320px;
-    padding: 32px clamp(20px, 3.4vw, 44px) 56px;
+    max-width: 1280px;
+    padding: 30px clamp(20px, 3.6vw, 48px) 42px;
     background: var(--bg);
     color: var(--ink);
-    font: 16px/1.55 var(--sans);
+    font: 15.5px/1.56 var(--sans);
     display: grid;
-    grid-template-columns: 312px minmax(0, 1fr);
-    align-items: start;
-    gap: 44px;
+    grid-template-columns: 304px minmax(0, 1fr);
+    align-items: stretch;
+    gap: 0 44px;
+  }
+  html[lang="zh-CN"] body {
+    line-height: 1.66;
   }
 
-  a, summary {
+  a, summary, button {
     color: var(--link);
     cursor: pointer;
     text-underline-offset: 3px;
   }
   a {
     text-decoration-color: var(--link-underline);
-    transition: color 0.14s ease, text-decoration-color 0.14s ease;
+    transition: color 0.15s ease, text-decoration-color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease;
   }
   a:hover, summary:hover {
     color: var(--accent);
     text-decoration-color: var(--accent);
   }
+  a:focus-visible, button:focus-visible, summary:focus-visible {
+    outline: 2px solid var(--link);
+    outline-offset: 2px;
+    border-radius: 3px;
+  }
 
   img { max-width: 100%; }
 
   h1, h2 {
-    font: 600 25px/1.25 var(--serif);
+    font: 600 24px/1.25 var(--serif);
     margin: 0;
     color: var(--ink);
+    letter-spacing: -0.005em;
   }
   h2 {
     border-top: 1px solid var(--line);
-    margin: 28px 0 12px;
-    padding-top: 18px;
+    margin: 25px 0 11px;
+    padding-top: 17px;
   }
   h3, .hero-label {
     color: var(--link);
-    font-size: 13px;
+    font-size: 12.2px;
     font-weight: 700;
-    letter-spacing: 0.065em;
+    letter-spacing: 0.07em;
     text-transform: uppercase;
-    margin: 20px 0 4px;
+    margin: 18px 0 4px;
+  }
+  html[lang="zh-CN"] h3,
+  html[lang="zh-CN"] .hero-label {
+    font-size: 13px;
+    letter-spacing: 0.04em;
+    text-transform: none;
   }
 
   /* ===== Left Column ===== */
   aside {
     font-size: 13.5px;
-    line-height: 1.5;
+    line-height: 1.52;
     color: var(--muted);
     border-right: 1px solid var(--line);
     padding-right: 26px;
+    padding-bottom: 24px;
+  }
+  html[lang="zh-CN"] aside {
+    line-height: 1.62;
   }
   aside header {
     display: flex;
     align-items: center;
-    gap: 14px;
+    gap: 15px;
     color: var(--ink);
   }
   .hero-avatar {
@@ -105,7 +144,8 @@
     border-radius: 50%;
     overflow: hidden;
     flex-shrink: 0;
-    border: 1px solid rgba(33, 89, 99, 0.2);
+    border: 1.5px solid rgba(33, 89, 99, 0.22);
+    box-shadow: 0 2px 10px rgba(32, 37, 39, 0.08);
     background: #fff;
   }
   .hero-avatar img {
@@ -113,16 +153,20 @@
     height: 100%;
     object-fit: cover;
     display: block;
-    transform: scale(1.035);
+    transform: scale(1.04);
+  }
+  h1 {
+    font-size: 26px;
   }
   h1 small {
     display: block;
-    margin-top: 4px;
-    font: 400 13px/1.4 var(--sans);
+    margin-top: 3px;
+    font: 400 13.5px/1.35 var(--sans);
     color: var(--muted);
+    letter-spacing: 0.01em;
   }
   .caption {
-    margin: 9px 0 8px;
+    margin: 10px 0 9px;
     font-size: 12px;
     line-height: 1.45;
     font-style: italic;
@@ -130,24 +174,52 @@
   }
   .hero-role {
     font-weight: 600;
-    margin: 0 0 10px;
-    font-size: 14px;
-    line-height: 1.45;
+    margin: 0 0 12px;
+    font-size: 13.8px;
+    line-height: 1.48;
     color: var(--ink);
   }
   .hero-links {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 6px 14px;
-    font-size: 14px;
+    gap: 6px;
+    font-size: 12.6px;
     font-weight: 500;
-    margin-bottom: 6px;
+    margin-bottom: 9px;
+  }
+  .hero-links a {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 7.5px;
+    border-radius: 5px;
+    border: 1px solid var(--line);
+    background: var(--surface);
+    color: var(--link);
+    text-decoration: none;
+    line-height: 1.35;
+    white-space: nowrap;
+  }
+  .hero-links a:hover {
+    border-color: var(--link-border);
+    background: var(--link-soft);
+    color: var(--link);
+  }
+  .hero-links svg {
+    width: 13px;
+    height: 13px;
+    flex-shrink: 0;
+    opacity: 0.82;
   }
   .hero-email {
     margin: 0;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
     font-family: var(--mono);
     font-size: 12px;
+    color: var(--muted);
   }
   .hero-email a {
     color: var(--muted);
@@ -157,39 +229,76 @@
     color: var(--link);
     text-decoration: underline;
   }
+  .copy-btn {
+    appearance: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    padding: 2px 6px;
+    border: 1px solid transparent;
+    border-radius: 4px;
+    background: transparent;
+    color: var(--muted);
+    font: 500 11px/1.2 var(--sans);
+    transition: all 0.14s ease;
+  }
+  .copy-btn:hover {
+    color: var(--link);
+    border-color: var(--line);
+    background: var(--surface);
+  }
+  .copy-btn.copied {
+    color: var(--link);
+    border-color: var(--link-border);
+    background: var(--link-soft);
+  }
+  .copy-btn svg {
+    width: 12px;
+    height: 12px;
+    flex-shrink: 0;
+  }
 
   aside h2 {
-    font-size: 19px;
+    font-size: 18.5px;
     color: var(--ink);
-    margin: 18px 0 9px;
-    padding-top: 14px;
+    margin: 22px 0 10px;
+    padding-top: 16px;
   }
   aside strong { color: var(--ink); }
   aside ul {
     margin: 0;
-    padding-left: 17px;
+    padding-left: 16px;
   }
-  aside li { margin-bottom: 6px; }
+  aside li { margin-bottom: 7px; }
   aside li:last-child { margin-bottom: 0; }
   aside li::marker { color: var(--link); }
 
-  .edu-row + .edu-row { margin-top: 11px; }
+  .edu-row + .edu-row { margin-top: 13px; }
   .edu-school a { color: var(--ink); text-decoration-color: rgba(32, 37, 39, 0.25); }
   .edu-school a:hover { color: var(--link); text-decoration-color: var(--link); }
   .edu-detail { margin-top: 2px; }
   .edu-date {
     display: block;
-    margin-top: 2px;
-    font: 12px/1.45 var(--mono);
+    margin-top: 3px;
+    font: 11.8px/1.4 var(--mono);
+    font-variant-numeric: tabular-nums;
     color: var(--muted);
+    opacity: 0.9;
   }
 
   .service-quote {
-    margin: 0 0 9px;
-    padding-left: 11px;
+    margin: 0 0 10px;
+    padding: 7px 11px;
     border-left: 2px solid var(--accent);
-    font: italic 14px/1.48 var(--serif);
+    border-radius: 0 5px 5px 0;
+    background: var(--accent-soft);
+    font: italic 13.5px/1.5 var(--serif);
     color: var(--ink);
+    text-wrap: pretty;
+  }
+  html[lang="zh-CN"] .service-quote {
+    font-style: normal;
+    line-height: 1.58;
   }
   .honor-featured {
     color: var(--accent);
@@ -197,7 +306,10 @@
   }
 
   /* ===== Right Main Column ===== */
-  main { min-width: 0; }
+  main {
+    min-width: 0;
+    padding-bottom: 24px;
+  }
 
   nav {
     display: flex;
@@ -206,46 +318,105 @@
     gap: 8px 20px;
     font-size: 14px;
     font-weight: 500;
-    margin-bottom: 18px;
+    padding-bottom: 11px;
+    margin-bottom: 17px;
+    border-bottom: 1px solid var(--line-soft);
   }
-  nav a { text-decoration: none; }
+  nav a {
+    text-decoration: none;
+    color: var(--muted);
+    padding: 2px 0;
+    position: relative;
+  }
+  nav a:hover {
+    color: var(--link);
+  }
+  nav a::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -2px;
+    height: 1.5px;
+    background: var(--link);
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 0.16s ease;
+  }
+  nav a:hover::after {
+    transform: scaleX(1);
+  }
+
   .lang-switch {
     margin-left: auto;
-    appearance: none;
-    border: 1px solid #BCCBC8;
-    background: transparent;
-    color: var(--link);
-    font: 500 13px/1.2 var(--sans);
-    padding: 4px 11px;
-    border-radius: 5px;
-    cursor: pointer;
-    transition: all 0.14s ease;
+    display: inline-flex;
+    align-items: center;
+    padding: 2px;
+    border: 1px solid var(--line);
+    border-radius: 7px;
+    background: var(--surface-muted);
+    gap: 2px;
+    flex-shrink: 0;
   }
-  .lang-switch:hover {
-    border-color: var(--accent);
-    color: var(--accent);
+  .lang-switch button {
+    appearance: none;
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    font: 500 12.5px/1.2 var(--sans);
+    padding: 4px 9px;
+    border-radius: 5px;
+    transition: background-color 0.14s ease, color 0.14s ease, box-shadow 0.14s ease;
+  }
+  .lang-switch button:hover:not([aria-pressed="true"]) {
+    color: var(--ink);
+  }
+  .lang-switch button[aria-pressed="true"] {
+    background: var(--surface);
+    color: var(--link);
+    font-weight: 600;
+    box-shadow: 0 1px 2px rgba(32, 37, 39, 0.08);
   }
 
   .bio-lead {
     margin: 0 0 12px;
-    font: 18.5px/1.56 var(--serif);
+    font: 18px/1.58 var(--serif);
     color: var(--ink);
+    text-wrap: pretty;
   }
+  html[lang="zh-CN"] .bio-lead {
+    font-size: 17px;
+    line-height: 1.75;
+  }
+
   .hero-topics {
     margin: 0;
-    font-size: 15px;
-    color: var(--ink);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 7px 8px;
   }
   .hero-label {
-    display: inline;
-    margin: 0 10px 0 0;
+    display: inline-block;
+    margin: 0 4px 0 0;
+  }
+  .topic-tag {
+    display: inline-block;
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 1.3;
+    color: var(--ink);
+    background: var(--surface-muted);
+    border: 1px solid var(--line);
+    padding: 3px 10px;
+    border-radius: 999px;
   }
 
   /* Section header with optional right-aligned metadata */
   .sec-title-row {
     border-top: 1px solid var(--line);
-    margin: 28px 0 12px;
-    padding-top: 18px;
+    margin: 25px 0 12px;
+    padding-top: 17px;
     display: flex;
     flex-wrap: wrap;
     align-items: baseline;
@@ -258,8 +429,9 @@
     padding-top: 0;
   }
   .sec-keywords {
-    font: 600 12.5px/1.4 var(--mono);
+    font: 500 12.2px/1.4 var(--mono);
     color: var(--link);
+    letter-spacing: 0.01em;
   }
 
   /* News */
@@ -267,95 +439,184 @@
     margin: 0;
     padding: 0;
     list-style: none;
-    font-size: 15px;
+    font-size: 14.8px;
   }
   .updates li {
     display: grid;
-    grid-template-columns: 112px minmax(0, 1fr);
-    gap: 14px;
-    padding: 4px 0;
+    grid-template-columns: 124px minmax(0, 1fr);
+    gap: 16px;
+    padding: 4.5px 0;
     align-items: baseline;
   }
   .updates time {
-    font: 13px/1.6 var(--mono);
+    font: 12.8px/1.6 var(--mono);
     color: var(--muted);
     font-variant-numeric: tabular-nums;
   }
   .news-venue { color: var(--link); font-weight: 600; }
   .news-honor { color: var(--accent); font-weight: 600; }
-  details.earlier { margin-top: 6px; }
-  details.earlier summary {
-    font-size: 14px;
-    font-weight: 500;
-    display: inline-block;
+
+  /* Reusable animated disclosure chevron */
+  details summary {
+    list-style: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    user-select: none;
   }
-  details.earlier .updates { margin-top: 4px; }
+  details summary::-webkit-details-marker { display: none; }
+  details summary::before {
+    content: "";
+    display: inline-block;
+    width: 5.5px;
+    height: 5.5px;
+    border-right: 1.5px solid var(--link);
+    border-bottom: 1.5px solid var(--link);
+    transform: rotate(-45deg) translateY(-0.5px);
+    transition: transform 0.16s ease, border-color 0.14s ease;
+    flex-shrink: 0;
+  }
+  details[open] summary::before {
+    transform: rotate(45deg) translateY(-1.5px);
+  }
+
+  details.earlier { margin-top: 7px; }
+  details.earlier summary {
+    font-size: 13.4px;
+    font-weight: 500;
+    color: var(--link);
+    padding: 3.5px 10px 3.5px 9px;
+    border-radius: 5px;
+    background: var(--link-soft);
+    transition: background-color 0.14s ease, color 0.14s ease;
+  }
+  details.earlier summary:hover {
+    color: var(--accent);
+    background: var(--accent-soft);
+  }
+  details.earlier summary:hover::before {
+    border-color: var(--accent);
+  }
+  details.earlier .updates {
+    margin-top: 8px;
+    padding-top: 6px;
+    border-top: 1px dashed var(--line);
+  }
 
   /* Publications */
-  .pub-list { margin-bottom: 6px; }
+  .pub-list { margin-bottom: 4px; }
   .pub-item {
     display: grid;
-    grid-template-columns: 112px minmax(0, 1fr);
-    gap: 14px;
-    padding: 11px 0;
+    grid-template-columns: 124px minmax(0, 1fr);
+    gap: 16px;
+    padding: 10.5px 0;
     line-height: 1.44;
-    align-items: baseline;
+    align-items: start;
   }
   .pub-item + .pub-item {
     border-top: 1px solid var(--line-soft);
   }
   .venue {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+    padding-top: 2px;
+    font-variant-numeric: tabular-nums;
+  }
+  .venue-name {
     color: var(--link);
-    font-size: 13.5px;
+    font-size: 13.2px;
     font-weight: 600;
-    line-height: 1.4;
+    line-height: 1.35;
     white-space: nowrap;
   }
-  .venue.preprint {
+  .venue.preprint .venue-name {
     color: var(--muted);
     font-weight: 500;
   }
   .distinction {
     display: inline-block;
-    margin-top: 3px;
-    font-size: 11.5px;
+    font-size: 11.2px;
     font-weight: 600;
+    line-height: 1.3;
     color: var(--accent);
     background: var(--accent-soft);
-    padding: 1px 6px;
-    border-radius: 3px;
+    border: 1px solid rgba(160, 57, 37, 0.16);
+    padding: 1.5px 6px;
+    border-radius: 4px;
     white-space: nowrap;
   }
+  .pub-body { min-width: 0; }
   .pub-title {
-    font-size: 16px;
+    font-size: 15.8px;
     font-weight: 600;
     line-height: 1.4;
     color: var(--ink);
+    text-wrap: pretty;
   }
   .authors {
-    font-size: 14px;
+    font-size: 13.8px;
     color: var(--muted);
-    margin-top: 4px;
+    margin-top: 3px;
     line-height: 1.48;
   }
-  .authors b { color: var(--ink); }
-  .authors a {
-    display: inline-block;
-    margin-left: 7px;
-    font-weight: 500;
-    white-space: nowrap;
+  .authors b {
+    color: var(--ink);
+    font-weight: 600;
+  }
+  .pub-meta-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 5px 9px;
+    margin-top: 4.5px;
   }
   .pub-meta-tag {
     color: var(--muted);
-    font-size: 13px;
+    font-size: 12.8px;
+    line-height: 1.4;
   }
+  .pub-links {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+  }
+  .chip-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 12.2px;
+    font-weight: 500;
+    line-height: 1.25;
+    padding: 2.5px 8px;
+    border-radius: 4px;
+    border: 1px solid var(--link-border);
+    background: var(--surface);
+    color: var(--link);
+    text-decoration: none;
+    white-space: nowrap;
+  }
+  .chip-link:hover {
+    background: var(--link);
+    border-color: var(--link);
+    color: #FAF9F5;
+  }
+  .chip-link code {
+    font-family: var(--mono);
+    font-size: 11.5px;
+    color: inherit;
+  }
+
   .pub-callout {
-    margin-top: 7px;
-    padding: 5px 11px;
+    margin-top: 9px;
+    padding: 7px 12px;
     border-left: 2px solid var(--accent);
+    border-radius: 0 5px 5px 0;
     background: var(--accent-soft);
-    font-size: 13.5px;
-    line-height: 1.5;
+    font-size: 13.2px;
+    line-height: 1.52;
     color: var(--accent);
   }
   .pub-callout a {
@@ -364,160 +625,190 @@
     text-decoration-color: rgba(160, 57, 37, 0.4);
   }
   .scholar-note {
-    margin: 10px 0 0;
-    font-size: 14.5px;
+    margin: 12px 0 0;
+    font-size: 14px;
     color: var(--muted);
   }
 
-  /* Projects: Structured & Scannable */
+  /* Projects: Editorial Highlight Card */
+  .project-card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 18px 20px;
+    box-shadow: 0 1px 3px rgba(32, 37, 39, 0.03);
+  }
   .project-title {
     font-size: 16px;
     font-weight: 600;
+    line-height: 1.4;
     color: var(--ink);
-    margin: 0 0 3px;
+    margin: 0 0 6px;
   }
   .project-meta {
-    font-size: 14px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 10px;
+    font-size: 13.5px;
     color: var(--muted);
-    margin: 0 0 9px;
+    margin: 0 0 12px;
   }
   .project-meta b { color: var(--ink); }
-  .project-meta a {
-    font-weight: 500;
-    margin-left: 7px;
-  }
-  .project-meta code {
-    font-family: var(--mono);
-    font-size: 12.5px;
-  }
   .project-lead {
-    margin: 0 0 8px;
-    font-size: 15px;
+    margin: 0 0 9px;
+    font-size: 14.8px;
     color: var(--ink);
   }
   .project-bullets {
-    margin: 0 0 10px;
-    padding-left: 20px;
-    font-size: 15px;
-    line-height: 1.58;
+    margin: 0 0 14px;
+    padding-left: 19px;
+    font-size: 14.5px;
+    line-height: 1.6;
     color: var(--muted);
   }
-  .project-bullets li { margin-bottom: 6px; }
+  .project-bullets li { margin-bottom: 7px; }
   .project-bullets li:last-child { margin-bottom: 0; }
   .project-bullets strong { color: var(--ink); }
   .project-bullets li::marker { color: var(--link); }
   .project-bench {
     margin: 0;
-    padding-top: 8px;
-    border-top: 1px dashed var(--line);
-    font-size: 14.5px;
-    line-height: 1.55;
+    padding: 10px 14px;
+    border: 1px solid rgba(33, 89, 99, 0.16);
+    border-radius: 6px;
+    background: rgba(33, 89, 99, 0.048);
+    font-size: 14px;
+    line-height: 1.58;
     color: var(--ink);
   }
   .metric-em {
     color: var(--link);
     font-weight: 600;
-    background: var(--link-soft);
+    background: rgba(33, 89, 99, 0.1);
     padding: 1px 6px;
     border-radius: 3px;
     white-space: nowrap;
   }
 
-  /* Quiet Footer */
+  /* Quiet Full-Width Grounded Footer */
   .footer {
-    grid-column: 2;
+    grid-column: 1 / -1;
     border-top: 1px solid var(--line);
-    margin-top: -12px;
-    padding-top: 14px;
+    margin-top: 0;
+    padding-top: 15px;
     display: flex;
     flex-wrap: wrap;
     justify-content: space-between;
     align-items: flex-start;
-    gap: 10px;
-    font-size: 13px;
+    gap: 10px 20px;
+    font-size: 12.8px;
     color: var(--muted);
   }
   .visitor-details summary {
-    font: 12.5px/1.4 var(--mono);
+    font: 12.2px/1.4 var(--mono);
     color: var(--muted);
-    list-style: none;
   }
-  .visitor-details summary::-webkit-details-marker { display: none; }
+  .visitor-details summary::before {
+    border-color: var(--muted);
+  }
+  .visitor-details summary:hover {
+    color: var(--link);
+  }
+  .visitor-details summary:hover::before {
+    border-color: var(--link);
+  }
   .visitor-map-box { margin-top: 10px; }
   .visitor-map-box img {
     max-width: 380px;
     width: 100%;
     height: auto;
-    border-radius: 5px;
+    border-radius: 6px;
     border: 1px solid var(--line);
     display: block;
   }
 
-  /* Desktop sticky sidebar with smooth independent scroll if needed */
-  @media (min-width: 941px) {
-    aside {
-      position: sticky;
-      top: 24px;
-      max-height: calc(100vh - 48px);
-      overflow-y: auto;
-      scrollbar-width: thin;
-    }
-  }
-
-  /* Tablet & Mobile: Identity -> Nav -> Bio/News/Publications/Projects -> Background */
+  /* Tablet & Mobile: Identity -> Nav -> Bio/News/Publications/Projects -> Background -> Footer */
   @media (max-width: 940px) {
     body {
       display: flex;
       flex-direction: column;
-      padding: 20px 20px 36px;
-      gap: 16px;
+      padding: 22px 20px 38px;
+      gap: 18px;
       align-items: stretch;
     }
     aside {
       display: contents;
+      border-right: none;
+      padding: 0;
+    }
+    .identity {
+      order: 0;
+    }
+    main {
+      order: 1;
+      padding-bottom: 0;
     }
     .background {
-      order: 1;
-      font-size: 15px;
-      line-height: 1.55;
+      order: 2;
+      font-size: 14.8px;
+      line-height: 1.58;
     }
     .footer {
-      order: 2;
-      margin-top: 12px;
+      order: 3;
+      margin-top: 8px;
     }
     .background h2 {
       font-size: 22px;
-      margin: 24px 0 10px;
-      padding-top: 16px;
+      margin: 26px 0 12px;
+      padding-top: 18px;
     }
-    .caption { margin: -8px 0 0; }
-    .hero-role { margin: -8px 0 -4px; font-size: 15px; }
-    .hero-links { font-size: 15px; margin-bottom: -4px; }
-    .hero-email { font-size: 13px; }
+    .background h2:first-child {
+      margin-top: 8px;
+    }
+    .caption { margin: 9px 0 8px; }
+    .hero-role { margin: 0 0 11px; font-size: 14.8px; }
+    .hero-links { font-size: 13.5px; margin-bottom: 9px; }
+    .hero-email { font-size: 12.5px; }
     nav {
       border-top: 1px solid var(--line);
-      padding-top: 12px;
-      margin-bottom: 14px;
+      border-bottom: 1px solid var(--line-soft);
+      padding: 11px 0;
+      margin-bottom: 18px;
       gap: 8px 14px;
     }
   }
 
   @media (max-width: 600px) {
-    body { padding: 18px 16px 36px; }
-    nav { font-size: 11.8px; gap: 6px 8px; }
-    .lang-switch { font-size: 11px; padding: 2.5px 7px; }
-    .bio-lead { font-size: 17px; }
-    .updates li { grid-template-columns: 72px minmax(0, 1fr); gap: 8px; }
-    .pub-item { display: block; padding: 12px 0; }
-    .venue { display: block; margin-bottom: 4px; }
-    .venue br { display: none; }
-    .distinction { margin-left: 7px; margin-top: 0; }
+    body { padding: 18px 16px 36px; gap: 14px; }
+    nav {
+      font-size: 10.8px;
+      gap: 4px 6px;
+      padding: 9px 0;
+    }
+    .lang-switch button {
+      font-size: 10.4px;
+      padding: 2.5px 5.5px;
+    }
+    .bio-lead { font-size: 16.8px; }
+    html[lang="zh-CN"] .bio-lead { font-size: 16px; }
+    .topic-tag { font-size: 12.5px; padding: 2.5px 9px; }
+    .updates li { grid-template-columns: 68px minmax(0, 1fr); gap: 10px; }
+    .pub-item { display: block; padding: 13px 0; }
+    .venue {
+      flex-direction: row;
+      align-items: center;
+      gap: 8px;
+      padding-top: 0;
+      margin-bottom: 5px;
+    }
+    .project-card { padding: 15px 15px; }
+    .project-bench { padding: 9px 11px; font-size: 13.5px; }
   }
 
   @media print {
-    nav, .visitor-details { display: none; }
-    aside { position: static; max-height: none; overflow: visible; }
+    nav, .visitor-details, .copy-btn { display: none; }
     body { padding: 0; max-width: 100%; }
+    .project-card { box-shadow: none; }
   }
 </style>
 </head>
@@ -525,22 +816,39 @@
 
   <!-- ==================== LEFT COLUMN ==================== -->
   <aside>
-    <header>
-      <div class="hero-avatar">
-        <img src="img/me_v2.jpg" alt="Da Chang in Nyingchi, Tibet, 2024" />
+    <div class="identity">
+      <header>
+        <div class="hero-avatar">
+          <img src="img/me_v2.jpg" alt="Da Chang in Nyingchi, Tibet, 2024" />
+        </div>
+        <h1 data-en="Da Chang<small>昌达</small>" data-zh="昌 达<small>Da Chang</small>">Da Chang<small>昌达</small></h1>
+      </header>
+
+      <p class="caption" data-en="Happy times in Nyingchi, Tibet, 2024" data-zh="2024 年，在西藏林芝的快乐时光">Happy times in Nyingchi, Tibet, 2024</p>
+      <p class="hero-role" data-en="Third-year PhD candidate, Shenzhen Institute of Advanced Technology, Chinese Academy of Sciences" data-zh="中国科学院深圳先进技术研究院 · 三年级博士候选人">Third-year PhD candidate, Shenzhen Institute of Advanced Technology, Chinese Academy of Sciences</p>
+
+      <div class="hero-links">
+        <a href="pdf/da_chang_cv.pdf" target="_blank" rel="noopener">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 1.75h5.5L13 5.25v9A1 1 0 0 1 12 15.25H4a1 1 0 0 1-1-1v-11.5a1 1 0 0 1 1-1Z"/><path d="M9.5 1.75v3.5H13"/><path d="M5.5 8.5h5M5.5 11.25h3.5"/></svg>
+          <span data-en="CV" data-zh="简历">CV</span>
+        </a>
+        <a href="https://github.com/MaeChd" target="_blank" rel="noopener">
+          <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 1a7 7 0 0 0-2.21 13.64c.35.06.48-.15.48-.34v-1.2c-1.95.42-2.36-.94-2.36-.94-.32-.81-.78-1.02-.78-1.02-.64-.44.05-.43.05-.43.7.05 1.07.72 1.07.72.63 1.07 1.64.76 2.04.58.06-.45.25-.76.45-.94-1.56-.18-3.2-.78-3.2-3.47 0-.77.27-1.39.72-1.88-.07-.18-.31-.89.07-1.86 0 0 .59-.19 1.92.72a6.7 6.7 0 0 1 3.5 0c1.33-.91 1.92-.72 1.92-.72.38.97.14 1.68.07 1.86.45.49.72 1.11.72 1.88 0 2.7-1.64 3.29-3.21 3.47.25.22.48.65.48 1.3v1.93c0 .19.13.4.48.34A7 7 0 0 0 8 1Z"/></svg>
+          <span>GitHub</span>
+        </a>
+        <a id="scholarLink" href="https://scholar.google.com/citations?user=glTBszIAAAAJ&hl=en" target="_blank" rel="noopener">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.5 6.25 8 2.75l6.5 3.5L8 9.75l-6.5-3.5Z"/><path d="M4 7.75v3.5c0 1.1 1.8 2 4 2s4-.9 4-2v-3.5"/></svg>
+          <span>Google Scholar</span>
+        </a>
       </div>
-      <h1 data-en="Da Chang<small>昌达</small>" data-zh="昌 达<small>Da Chang</small>">Da Chang<small>昌达</small></h1>
-    </header>
-
-    <p class="caption" data-en="Happy times in Nyingchi, Tibet, 2024" data-zh="2024 年，在西藏林芝的快乐时光">Happy times in Nyingchi, Tibet, 2024</p>
-    <p class="hero-role" data-en="Third-year PhD candidate, Shenzhen Institute of Advanced Technology, Chinese Academy of Sciences" data-zh="中国科学院深圳先进技术研究院 · 三年级博士候选人">Third-year PhD candidate, Shenzhen Institute of Advanced Technology, Chinese Academy of Sciences</p>
-
-    <div class="hero-links">
-      <a href="pdf/da_chang_cv.pdf" target="_blank" rel="noopener" data-en="CV" data-zh="简历">CV</a>
-      <a href="https://github.com/MaeChd" target="_blank" rel="noopener">GitHub</a>
-      <a id="scholarLink" href="https://scholar.google.com/citations?user=glTBszIAAAAJ&hl=en" target="_blank" rel="noopener">Google Scholar</a>
+      <p class="hero-email">
+        <a href="mailto:changda24@mails.ucas.ac.cn">changda24@mails.ucas.ac.cn</a>
+        <button type="button" class="copy-btn" id="copyEmailBtn" aria-label="Copy email address" title="Copy email">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V3.75A1.25 1.25 0 0 0 9.25 2.5h-5.5A1.25 1.25 0 0 0 2.5 3.75v5.5A1.25 1.25 0 0 0 3.75 10.5H5.5"/></svg>
+          <span id="copyEmailLabel" data-en="Copy" data-zh="复制">Copy</span>
+        </button>
+      </p>
     </div>
-    <p class="hero-email"><a href="mailto:changda24@mails.ucas.ac.cn">changda24@mails.ucas.ac.cn</a></p>
 
     <div class="background">
       <h2 id="education" data-en="Education" data-zh="教育经历">Education</h2>
@@ -589,16 +897,23 @@
       <a href="#news" data-en="News" data-zh="动态">News</a>
       <a href="#publications" data-en="Publications" data-zh="论文与报告">Publications</a>
       <a href="#projects" data-en="Projects" data-zh="项目">Projects</a>
+      <a id="blogNavLink" href="blog/" data-en="Blog" data-zh="博客">Blog</a>
       <a href="#service" data-en="Service" data-zh="服务">Service</a>
       <a href="#honors" data-en="Honors" data-zh="荣誉">Honors</a>
-      <button class="lang-switch" id="langSwitch" type="button">简体中文</button>
+      <div class="lang-switch" id="langSwitch" role="group" aria-label="Language">
+        <button type="button" data-set-lang="en" aria-pressed="true">EN</button>
+        <button type="button" data-set-lang="zh" aria-pressed="false">中文</button>
+      </div>
     </nav>
 
     <p class="bio-lead" data-en="My advisor is Professor <a href='https://scholar.google.com/citations?user=c2mrU24AAAAJ&amp;hl=en' target='_blank' rel='noopener'>Huihui Zhou</a>. I collaborate with Associate Professor <a href='https://scholar.google.com/citations?user=-mDAbWQAAAAJ&amp;hl=en' target='_blank' rel='noopener'>Ganzhao Yuan</a>. I study optimization in large-model training through update geometry, curvature structure, and training dynamics. I also optimize compute kernels, computation graphs, and distributed execution to speed up training on GPU and NPU&nbsp;clusters." data-zh="我的导师是 <a href='https://scholar.google.com/citations?user=c2mrU24AAAAJ&amp;hl=en' target='_blank' rel='noopener'>Huihui Zhou</a> 研究员。我与 <a href='https://scholar.google.com/citations?user=-mDAbWQAAAAJ&amp;hl=en' target='_blank' rel='noopener'>Ganzhao Yuan</a> 副教授合作。我的研究主要围绕大模型训练展开，一方面从更新几何、曲率结构与训练动力学等角度理解优化算法的内在机制，另一方面关注 GPU/NPU 集群上的高性能训练，通过底层算子、计算图与分布式执行优化提升训练效率。">My advisor is Professor <a href="https://scholar.google.com/citations?user=c2mrU24AAAAJ&hl=en" target="_blank" rel="noopener">Huihui Zhou</a>. I collaborate with Associate Professor <a href="https://scholar.google.com/citations?user=-mDAbWQAAAAJ&hl=en" target="_blank" rel="noopener">Ganzhao Yuan</a>. I study optimization in large-model training through update geometry, curvature structure, and training dynamics. I also optimize compute kernels, computation graphs, and distributed execution to speed up training on GPU and NPU&nbsp;clusters.</p>
 
-    <p class="hero-topics">
-      <span class="hero-label" data-en="Research" data-zh="研究方向">Research</span><span data-en="Large-model training dynamics · Kernel optimization · Distributed training systems" data-zh="大模型训练动力学 · 算子优化 · 分布式训练系统">Large-model training dynamics · Kernel optimization · Distributed training systems</span>
-    </p>
+    <div class="hero-topics">
+      <span class="hero-label" data-en="Research" data-zh="研究方向">Research</span>
+      <span class="topic-tag" data-en="Large-model training dynamics" data-zh="大模型训练动力学">Large-model training dynamics</span>
+      <span class="topic-tag" data-en="Kernel optimization" data-zh="算子优化">Kernel optimization</span>
+      <span class="topic-tag" data-en="Distributed training systems" data-zh="分布式训练系统">Distributed training systems</span>
+    </div>
 
     <!-- NEWS -->
     <h2 id="news" data-en="News" data-zh="近期动态">News</h2>
@@ -630,26 +945,37 @@
     <h3 data-en="Recent Research" data-zh="近期研究">Recent Research</h3>
     <div class="pub-list">
       <div class="pub-item">
-        <div class="venue preprint">arXiv 2026.3<br><span class="distinction" data-en="In nanochat" data-zh="Karpathy 采纳">In nanochat</span></div>
-        <div>
+        <div class="venue preprint">
+          <span class="venue-name">arXiv 2026.3</span>
+          <span class="distinction" data-en="In nanochat" data-zh="Karpathy 采纳">In nanochat</span>
+        </div>
+        <div class="pub-body">
           <div class="pub-title">MuonEq: Balancing Before Orthogonalization with Lightweight Equilibration</div>
-          <div class="authors">
-            <b>Da Chang</b>, Qiankun Shi, Lvgang Zhang, Yu Li, Ruijie Zhang, Yao Lu, Yongxiang Liu, Ganzhao Yuan · <span class="pub-meta-tag" data-en="Under review" data-zh="在审">Under review</span>
-            <a href="https://arxiv.org/pdf/2603.28254" target="_blank" rel="noopener">PDF</a>
-            <a href="https://github.com/MaeChd/muon-eq" target="_blank" rel="noopener">Code</a>
+          <div class="authors"><b>Da Chang</b>, Qiankun Shi, Lvgang Zhang, Yu Li, Ruijie Zhang, Yao Lu, Yongxiang Liu, Ganzhao Yuan</div>
+          <div class="pub-meta-row">
+            <span class="pub-meta-tag" data-en="Under review" data-zh="在审">Under review</span>
+            <span class="pub-links">
+              <a class="chip-link" href="https://arxiv.org/pdf/2603.28254" target="_blank" rel="noopener">PDF</a>
+              <a class="chip-link" href="https://github.com/MaeChd/muon-eq" target="_blank" rel="noopener">Code</a>
+            </span>
           </div>
           <div class="pub-callout" data-en="This work introduced MuonEq-R for row equilibration before orthogonalization, a method OpenAI founding member and Anthropic pretraining researcher Andrej Karpathy adopted in <a href='https://github.com/karpathy/nanochat/commit/4e014d31b1d57a6c7f38c5db578a2292bc7c3429' target='_blank' rel='noopener'>nanochat</a>." data-zh="OpenAI 创始成员、Anthropic 预训练研究员 Andrej Karpathy 在 <a href='https://github.com/karpathy/nanochat/commit/4e014d31b1d57a6c7f38c5db578a2292bc7c3429' target='_blank' rel='noopener'>nanochat</a> 中采用了我们的先行均衡，再正交化的 MuonEq-R 方法。">This work introduced MuonEq-R for row equilibration before orthogonalization, a method OpenAI founding member and Anthropic pretraining researcher Andrej Karpathy adopted in <a href="https://github.com/karpathy/nanochat/commit/4e014d31b1d57a6c7f38c5db578a2292bc7c3429" target="_blank" rel="noopener">nanochat</a>.</div>
         </div>
       </div>
 
       <div class="pub-item">
-        <div class="venue preprint">arXiv 2025.9</div>
-        <div>
+        <div class="venue preprint">
+          <span class="venue-name">arXiv 2025.9</span>
+        </div>
+        <div class="pub-body">
           <div class="pub-title">On the Convergence of Muon and Beyond</div>
-          <div class="authors">
-            <b>Da Chang</b>, Yongxiang Liu, Ganzhao Yuan · <span class="pub-meta-tag" data-en="Under review" data-zh="在审">Under review</span>
-            <a href="https://arxiv.org/pdf/2509.15816" target="_blank" rel="noopener">PDF</a>
-            <a href="https://github.com/MaeChd/MUON-MVR" target="_blank" rel="noopener">Code</a>
+          <div class="authors"><b>Da Chang</b>, Yongxiang Liu, Ganzhao Yuan</div>
+          <div class="pub-meta-row">
+            <span class="pub-meta-tag" data-en="Under review" data-zh="在审">Under review</span>
+            <span class="pub-links">
+              <a class="chip-link" href="https://arxiv.org/pdf/2509.15816" target="_blank" rel="noopener">PDF</a>
+              <a class="chip-link" href="https://github.com/MaeChd/MUON-MVR" target="_blank" rel="noopener">Code</a>
+            </span>
           </div>
         </div>
       </div>
@@ -658,48 +984,70 @@
     <h3 data-en="Published Papers" data-zh="已发表论文">Published Papers</h3>
     <div class="pub-list">
       <div class="pub-item">
-        <div class="venue">ICLR 2027</div>
-        <div>
+        <div class="venue">
+          <span class="venue-name">ICLR 2027</span>
+        </div>
+        <div class="pub-body">
           <div class="pub-title">Looping Beyond Twice: A Scalable Recipe for Looped Mixture-of-Experts</div>
-          <div class="authors">
-            Di He, Pengxiang Li, <b>Da Chang</b>, Qingyan Meng, Lu Yin, Shiwei Liu · <span class="pub-meta-tag">CCF A</span>
-            <a href="https://arxiv.org/pdf/2610.01153" target="_blank" rel="noopener">PDF</a>
-            <a href="https://github.com/hed-ucas/LOOM" target="_blank" rel="noopener">Code</a>
+          <div class="authors">Di He, Pengxiang Li, <b>Da Chang</b>, Qingyan Meng, Lu Yin, Shiwei Liu</div>
+          <div class="pub-meta-row">
+            <span class="pub-meta-tag">CCF A</span>
+            <span class="pub-links">
+              <a class="chip-link" href="https://arxiv.org/pdf/2610.01153" target="_blank" rel="noopener">PDF</a>
+              <a class="chip-link" href="https://github.com/hed-ucas/LOOM" target="_blank" rel="noopener">Code</a>
+            </span>
           </div>
         </div>
       </div>
 
       <div class="pub-item">
-        <div class="venue">ICASSP 2026<br><span class="distinction">Oral</span></div>
-        <div>
+        <div class="venue">
+          <span class="venue-name">ICASSP 2026</span>
+          <span class="distinction">Oral</span>
+        </div>
+        <div class="pub-body">
           <div class="pub-title">KG-SAM: Injecting Anatomical Knowledge into Segment Anything Models via Conditional Random Fields</div>
-          <div class="authors">
-            Yu Li, <b>Da Chang</b>, Xi Xiao · <span class="pub-meta-tag">CCF B</span>
-            <a href="https://arxiv.org/abs/2509.21750" target="_blank" rel="noopener">PDF</a>
+          <div class="authors">Yu Li, <b>Da Chang</b>, Xi Xiao</div>
+          <div class="pub-meta-row">
+            <span class="pub-meta-tag">CCF B</span>
+            <span class="pub-links">
+              <a class="chip-link" href="https://arxiv.org/abs/2509.21750" target="_blank" rel="noopener">PDF</a>
+            </span>
           </div>
         </div>
       </div>
 
       <div class="pub-item">
-        <div class="venue">AAAI 2026</div>
-        <div>
+        <div class="venue">
+          <span class="venue-name">AAAI 2026</span>
+        </div>
+        <div class="pub-body">
           <div class="pub-title">Calibrating and Rotating: A Unified Framework for Weight Conditioning in PEFT</div>
-          <div class="authors">
-            <b>Da Chang</b>, Peng Xue, Yu Li, Yongxiang Liu, Pengxiang Xu, Shixun Zhang · <span class="pub-meta-tag">CCF A</span>
-            <a href="https://arxiv.org/pdf/2511.00051" target="_blank" rel="noopener">PDF</a>
-            <a href="https://github.com/MaeChd/SORA" target="_blank" rel="noopener">Code</a>
+          <div class="authors"><b>Da Chang</b>, Peng Xue, Yu Li, Yongxiang Liu, Pengxiang Xu, Shixun Zhang</div>
+          <div class="pub-meta-row">
+            <span class="pub-meta-tag">CCF A</span>
+            <span class="pub-links">
+              <a class="chip-link" href="https://arxiv.org/pdf/2511.00051" target="_blank" rel="noopener">PDF</a>
+              <a class="chip-link" href="https://github.com/MaeChd/SORA" target="_blank" rel="noopener">Code</a>
+            </span>
           </div>
         </div>
       </div>
 
       <div class="pub-item">
-        <div class="venue">NeurIPS 2025<br><span class="distinction">Spotlight (Top 3%)</span></div>
-        <div>
+        <div class="venue">
+          <span class="venue-name">NeurIPS 2025</span>
+          <span class="distinction">Spotlight (Top 3%)</span>
+        </div>
+        <div class="pub-body">
           <div class="pub-title">MGUP: A Momentum-Gradient Alignment Update Policy for Stochastic Optimization</div>
-          <div class="authors">
-            <b>Da Chang</b>, Ganzhao Yuan · <span class="pub-meta-tag">CCF A</span>
-            <a href="https://openreview.net/pdf?id=TDFSKAspoQ" target="_blank" rel="noopener">PDF</a>
-            <a href="https://github.com/MaeChd/MGUP" target="_blank" rel="noopener">Code</a>
+          <div class="authors"><b>Da Chang</b>, Ganzhao Yuan</div>
+          <div class="pub-meta-row">
+            <span class="pub-meta-tag">CCF A</span>
+            <span class="pub-links">
+              <a class="chip-link" href="https://openreview.net/pdf?id=TDFSKAspoQ" target="_blank" rel="noopener">PDF</a>
+              <a class="chip-link" href="https://github.com/MaeChd/MGUP" target="_blank" rel="noopener">Code</a>
+            </span>
           </div>
         </div>
       </div>
@@ -708,24 +1056,34 @@
     <h3 data-en="Research Reports" data-zh="研究报告">Research Reports</h3>
     <div class="pub-list">
       <div class="pub-item">
-        <div class="venue preprint">arXiv 2026.12</div>
-        <div>
+        <div class="venue preprint">
+          <span class="venue-name">arXiv 2026.12</span>
+        </div>
+        <div class="pub-body">
           <div class="pub-title">TABS: A Dual-Track Training Algorithm Benchmark Suite across Classical and Foundation Models</div>
-          <div class="authors">
-            <b>Da Chang*</b>, Cheng Chen*, Chunhao Han*, Yaoshuai Ma*, Qiankun Shi*, Lvgang Zhang*, Huigan Zheng*, Yongxiang Liu*, Pengxiang Xu*, Shixun Zhang* · <span class="pub-meta-tag" data-en="Research report · Pengcheng Laboratory · Equal contribution (alphabetical)" data-zh="研究报告 · 鹏城实验室 · 共同贡献（按姓氏字母排序）">Research report · Pengcheng Laboratory · Equal contribution (alphabetical)</span>
-            <a href="https://arxiv.org/pdf/2612.34407" target="_blank" rel="noopener">PDF</a>
-            <a href="https://github.com/rd-rdm/TABS" target="_blank" rel="noopener">Code</a>
+          <div class="authors"><b>Da Chang*</b>, Cheng Chen*, Chunhao Han*, Yaoshuai Ma*, Qiankun Shi*, Lvgang Zhang*, Huigan Zheng*, Yongxiang Liu*, Pengxiang Xu*, Shixun Zhang*</div>
+          <div class="pub-meta-row">
+            <span class="pub-meta-tag" data-en="Research report · Pengcheng Laboratory · Equal contribution (alphabetical)" data-zh="研究报告 · 鹏城实验室 · 共同贡献（按姓氏字母排序）">Research report · Pengcheng Laboratory · Equal contribution (alphabetical)</span>
+            <span class="pub-links">
+              <a class="chip-link" href="https://arxiv.org/pdf/2612.34407" target="_blank" rel="noopener">PDF</a>
+              <a class="chip-link" href="https://github.com/rd-rdm/TABS" target="_blank" rel="noopener">Code</a>
+            </span>
           </div>
         </div>
       </div>
 
       <div class="pub-item">
-        <div class="venue preprint">arXiv 2026.7</div>
-        <div>
+        <div class="venue preprint">
+          <span class="venue-name">arXiv 2026.7</span>
+        </div>
+        <div class="pub-body">
           <div class="pub-title">Muse: Representation Geometry of Muon Beyond Normalized Momentum</div>
-          <div class="authors">
-            <b>Da Chang*</b>, Qiankun Shi*, Lvgang Zhang*, Di He, Yaoshuai Ma, Ganzhao Yuan, Yongxiang Liu · <span class="pub-meta-tag" data-en="Research report · Pengcheng Laboratory" data-zh="研究报告 · 鹏城实验室">Research report · Pengcheng Laboratory</span>
-            <a href="https://arxiv.org/pdf/2607.14536" target="_blank" rel="noopener">PDF</a>
+          <div class="authors"><b>Da Chang*</b>, Qiankun Shi*, Lvgang Zhang*, Di He, Yaoshuai Ma, Ganzhao Yuan, Yongxiang Liu</div>
+          <div class="pub-meta-row">
+            <span class="pub-meta-tag" data-en="Research report · Pengcheng Laboratory" data-zh="研究报告 · 鹏城实验室">Research report · Pengcheng Laboratory</span>
+            <span class="pub-links">
+              <a class="chip-link" href="https://arxiv.org/pdf/2607.14536" target="_blank" rel="noopener">PDF</a>
+            </span>
           </div>
         </div>
       </div>
@@ -739,24 +1097,26 @@
       <span class="sec-keywords">Megatron · Kernel Fusion · ZeRO Sharding</span>
     </div>
 
-    <div class="project-title">Distributed Muon-based Training on a SuperPod (128 NPUs)</div>
-    <div class="project-meta">
-      <b>Da Chang</b> · <span data-en="Pengcheng Laboratory" data-zh="鹏城实验室">Pengcheng Laboratory</span>
-      <a href="https://github.com/rd-rdm/TABS/tree/main/megatron_update" target="_blank" rel="noopener">Code (<code>TABS/megatron_update</code>)</a>
-    </div>
-    <p class="project-lead" data-en="Integrated Muon with MoE expert parallelism in Megatron and MindSpeed:" data-zh="基于 Megatron 和 MindSpeed 将 Muon 接入 MoE 专家并行：">Integrated Muon with MoE expert parallelism in Megatron and MindSpeed:</p>
-    <ul class="project-bullets">
-      <li data-en="<strong>Expert updates &amp; FuseMuon kernel:</strong> Reassembled tensor-parallel shards per expert, scaled learning rates by each expert’s matrix dimensions, and batched Newton–Schulz orthogonalization. Triton FuseMuon fuses matrix multiplication, scaling, and residual addition with triangular Gram tiling, mirrored write-back, and two alternating reusable buffers." data-zh="<strong>专家更新与正交化内核：</strong>按专家重组张量并行分片，以单个专家的矩阵尺寸缩放学习率，并批量执行 Newton–Schulz 正交化。FuseMuon 用 Triton 融合矩阵乘、缩放和残差加法，支持 Gram 矩阵三角分块与镜像写回，交替复用两块迭代缓冲区。"><strong>Expert updates &amp; FuseMuon kernel:</strong> Reassembled tensor-parallel shards per expert, scaled learning rates by each expert’s matrix dimensions, and batched Newton–Schulz orthogonalization. Triton FuseMuon fuses matrix multiplication, scaling, and residual addition with triangular Gram tiling, mirrored write-back, and two alternating reusable buffers.</li>
-      <li data-en="<strong>Muon ZeRO sharding &amp; communication:</strong> Assigned whole parameters to ranks within each data-parallel group, aggregating gradients via ReduceScatter for owner orthogonalization and synchronizing updated parameters via AllGather." data-zh="<strong>重构 Muon ZeRO 分片与通信：</strong>在数据并行组内以完整参数为单位分片，用 ReduceScatter 聚合梯度至持有参数的 rank 完成正交化，再用 AllGather 同步更新后的参数。"><strong>Muon ZeRO sharding &amp; communication:</strong> Assigned whole parameters to ranks within each data-parallel group, aggregating gradients via ReduceScatter for owner orthogonalization and synchronizing updated parameters via AllGather.</li>
-    </ul>
-    <p class="project-bench" data-en="<strong>32-NPU benchmark (12-billion-token pretraining):</strong> Compared with element-wise sharding, inner optimizer step time fell from <span class='metric-em'>194.93 ms to 10.19 ms</span>, reducing end-to-end training step time by <span class='metric-em'>about 6.4%</span>." data-zh="<strong>32 张 NPU 预训练验证（120 亿 token）：</strong>相比逐元素分片，优化器内部更新耗时从 <span class='metric-em'>194.93 ms 降至 10.19 ms</span>，端到端单步训练耗时下降 <span class='metric-em'>约 6.4%</span>。"><strong>32-NPU benchmark (12-billion-token pretraining):</strong> Compared with element-wise sharding, inner optimizer step time fell from <span class="metric-em">194.93 ms to 10.19 ms</span>, reducing end-to-end training step time by <span class="metric-em">about 6.4%</span>.</p>
+    <article class="project-card">
+      <div class="project-title">Distributed Muon-based Training on a SuperPod (128 NPUs)</div>
+      <div class="project-meta">
+        <span><b>Da Chang</b> · <span data-en="Pengcheng Laboratory" data-zh="鹏城实验室">Pengcheng Laboratory</span></span>
+        <a class="chip-link" href="https://github.com/rd-rdm/TABS/tree/main/megatron_update" target="_blank" rel="noopener">Code · <code>TABS/megatron_update</code></a>
+      </div>
+      <p class="project-lead" data-en="Integrated Muon with MoE expert parallelism in Megatron and MindSpeed:" data-zh="基于 Megatron 和 MindSpeed 将 Muon 接入 MoE 专家并行：">Integrated Muon with MoE expert parallelism in Megatron and MindSpeed:</p>
+      <ul class="project-bullets">
+        <li data-en="<strong>Expert updates &amp; FuseMuon kernel:</strong> Reassembled tensor-parallel shards per expert, scaled learning rates by each expert’s matrix dimensions, and batched Newton–Schulz orthogonalization. Triton FuseMuon fuses matrix multiplication, scaling, and residual addition with triangular Gram tiling, mirrored write-back, and two alternating reusable buffers." data-zh="<strong>专家更新与正交化内核：</strong>按专家重组张量并行分片，以单个专家的矩阵尺寸缩放学习率，并批量执行 Newton–Schulz 正交化。FuseMuon 用 Triton 融合矩阵乘、缩放和残差加法，支持 Gram 矩阵三角分块与镜像写回，交替复用两块迭代缓冲区。"><strong>Expert updates &amp; FuseMuon kernel:</strong> Reassembled tensor-parallel shards per expert, scaled learning rates by each expert’s matrix dimensions, and batched Newton–Schulz orthogonalization. Triton FuseMuon fuses matrix multiplication, scaling, and residual addition with triangular Gram tiling, mirrored write-back, and two alternating reusable buffers.</li>
+        <li data-en="<strong>Muon ZeRO sharding &amp; communication:</strong> Assigned whole parameters to ranks within each data-parallel group, aggregating gradients via ReduceScatter for owner orthogonalization and synchronizing updated parameters via AllGather." data-zh="<strong>重构 Muon ZeRO 分片与通信：</strong>在数据并行组内以完整参数为单位分片，用 ReduceScatter 聚合梯度至持有参数的 rank 完成正交化，再用 AllGather 同步更新后的参数。"><strong>Muon ZeRO sharding &amp; communication:</strong> Assigned whole parameters to ranks within each data-parallel group, aggregating gradients via ReduceScatter for owner orthogonalization and synchronizing updated parameters via AllGather.</li>
+      </ul>
+      <p class="project-bench" data-en="<strong>32-NPU benchmark (12-billion-token pretraining):</strong> Compared with element-wise sharding, inner optimizer step time fell from <span class='metric-em'>194.93 ms to 10.19 ms</span>, reducing end-to-end training step time by <span class='metric-em'>about 6.4%</span>." data-zh="<strong>32 张 NPU 预训练验证（120 亿 token）：</strong>相比逐元素分片，优化器内部更新耗时从 <span class='metric-em'>194.93 ms 降至 10.19 ms</span>，端到端单步训练耗时下降 <span class='metric-em'>约 6.4%</span>。"><strong>32-NPU benchmark (12-billion-token pretraining):</strong> Compared with element-wise sharding, inner optimizer step time fell from <span class="metric-em">194.93 ms to 10.19 ms</span>, reducing end-to-end training step time by <span class="metric-em">about 6.4%</span>.</p>
+    </article>
   </main>
 
   <!-- FOOTER -->
   <footer class="footer">
     <span data-en="Da Chang · Shenzhen Institute of Advanced Technology, Chinese Academy of Sciences" data-zh="昌达 · 中国科学院深圳先进技术研究院">Da Chang · Shenzhen Institute of Advanced Technology, Chinese Academy of Sciences</span>
     <details class="visitor-details">
-      <summary data-en="Visitor map ▾" data-zh="访客地图 ▾">Visitor map ▾</summary>
+      <summary data-en="Visitor map" data-zh="访客地图">Visitor map</summary>
       <div class="visitor-map-box">
         <a href="https://mapmyvisitors.com/web/1c0fh" target="_blank" rel="noopener" title="Visit tracker">
           <img loading="lazy" src="https://mapmyvisitors.com/map.png?d=GJ-YeVhSXGG7UloYgc5FBWrsxNV1Nq0n-gAWy_7wmvU&cl=ffffff" alt="Visitors map" />
@@ -767,40 +1127,101 @@
 
 <script>
   (function () {
-    const langBtn = document.getElementById("langSwitch");
+    const langButtons = document.querySelectorAll("#langSwitch button[data-set-lang]");
     const scholarLink = document.getElementById("scholarLink");
+    const blogNavLink = document.getElementById("blogNavLink");
+    const copyBtn = document.getElementById("copyEmailBtn");
+    const copyLabel = document.getElementById("copyEmailLabel");
+    let copyTimer = null;
+
+    // Clean up legacy localStorage key so root visits always default to English
+    try { localStorage.removeItem("dc_lang"); } catch (e) {}
 
     const params = new URLSearchParams(window.location.search);
-    const paramLang = params.get("lang");
-    let lang = paramLang || (function () { try { return localStorage.getItem("dc_lang"); } catch (e) { return null; } })() || "en";
-    if (lang !== "en" && lang !== "zh") lang = "en";
+    let lang = params.get("lang") === "zh" ? "zh" : "en";
+
+    function updateLangButtons() {
+      langButtons.forEach(function (btn) {
+        btn.setAttribute("aria-pressed", btn.dataset.setLang === lang ? "true" : "false");
+      });
+    }
 
     function applyLang(next, syncUrl) {
+      if (next !== "en" && next !== "zh") next = "en";
       lang = next;
       document.documentElement.lang = lang === "zh" ? "zh-CN" : "en";
       document.title = lang === "zh" ? "昌达 (Da Chang) — 个人学术主页" : "Da Chang — Academic Homepage";
       document.querySelectorAll("[data-en][data-zh]").forEach(function (el) {
         el.innerHTML = el.dataset[lang];
       });
-      langBtn.textContent = lang === "en" ? "简体中文" : "English";
       scholarLink.href = lang === "zh"
         ? "https://scholar.google.com/citations?user=glTBszIAAAAJ&hl=zh-CN"
         : "https://scholar.google.com/citations?user=glTBszIAAAAJ&hl=en";
-      try { localStorage.setItem("dc_lang", lang); } catch (e) {}
+      if (blogNavLink) {
+        blogNavLink.href = lang === "zh" ? "blog/?lang=zh" : "blog/";
+      }
+      if (copyBtn) {
+        copyBtn.classList.remove("copied");
+        copyBtn.setAttribute("aria-label", lang === "zh" ? "复制邮箱地址" : "Copy email address");
+        copyBtn.title = lang === "zh" ? "复制邮箱" : "Copy email";
+      }
+      updateLangButtons();
+
       if (syncUrl && window.history && window.history.replaceState) {
         const url = new URL(window.location.href);
         if (url.searchParams.has("lang")) {
-          url.searchParams.set("lang", lang);
+          if (lang === "en") {
+            url.searchParams.delete("lang");
+          } else {
+            url.searchParams.set("lang", lang);
+          }
           window.history.replaceState(null, "", url.toString());
         }
       }
     }
 
-    langBtn.addEventListener("click", function () {
-      applyLang(lang === "en" ? "zh" : "en", true);
+    langButtons.forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        const target = btn.dataset.setLang;
+        if (target !== lang) {
+          applyLang(target, true);
+        }
+      });
     });
 
-    applyLang(lang, false);
+    if (lang === "zh") {
+      applyLang("zh", false);
+    } else {
+      updateLangButtons();
+    }
+    document.documentElement.classList.remove("lang-pending");
+
+    if (copyBtn && copyLabel) {
+      copyBtn.addEventListener("click", function () {
+        const email = "changda24@mails.ucas.ac.cn";
+        const done = function () {
+          copyBtn.classList.add("copied");
+          copyLabel.textContent = lang === "zh" ? "已复制" : "Copied";
+          clearTimeout(copyTimer);
+          copyTimer = setTimeout(function () {
+            copyBtn.classList.remove("copied");
+            copyLabel.textContent = copyLabel.dataset[lang];
+          }, 1800);
+        };
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(email).then(done).catch(function () {});
+        } else {
+          const ta = document.createElement("textarea");
+          ta.value = email;
+          ta.style.position = "fixed";
+          ta.style.opacity = "0";
+          document.body.appendChild(ta);
+          ta.select();
+          try { document.execCommand("copy"); done(); } catch (e) {}
+          document.body.removeChild(ta);
+        }
+      });
+    }
   })();
 </script>
 </body>

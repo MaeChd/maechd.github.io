@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mxfile host="Electron" type="device">
+  <diagram id="diag-1" name="GPU Optimization Stack">
+    <mxGraphModel dx="0" dy="0" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="760" pageHeight="524" background="#FDFCF9">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="2" value="" style="rounded=1;whiteSpace=wrap;html=1;arcSize=3;fillColor=#FDFCF9;strokeColor=#DFDED5;strokeWidth=1;fontColor=#202527;fontSize=13;fontFamily=PingFang SC, Helvetica Neue, Arial, sans-serif;fontStyle=0;align=center;verticalAlign=middle;spacingLeft=8;spacingRight=8;spacingTop=4;spacingBottom=4;" vertex="1" parent="1">
+          <mxGeometry x="8" y="8" width="744" height="508" as="geometry" />
+        </mxCell>
+        <mxCell id="3" value="&lt;div style=&quot;line-height:1.35;&quot;&gt;&lt;span style=&quot;font-size:15px;font-weight:600;color:#202527;&quot;&gt;计算图（Computational Graph）&lt;/span&gt;&lt;br/&gt;&lt;span style=&quot;font-size:12px;font-weight:400;color:#565F60;&quot;&gt;Operator 及其依赖关系 · 例如 MatMul → Add → ReLU&lt;/span&gt;&lt;/div&gt;" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fillColor=#FAF9F5;strokeColor=#D5D3C8;strokeWidth=1;fontColor=#202527;fontSize=13;fontFamily=PingFang SC, Helvetica Neue, Arial, sans-serif;fontStyle=0;align=center;verticalAlign=middle;spacingLeft=8;spacingRight=8;spacingTop=4;spacingBottom=4;" vertex="1" parent="1">
+          <mxGeometry x="32" y="24" width="696" height="68" as="geometry" />
+        </mxCell>
+        <mxCell id="4" value="" style="endArrow=classic;endSize=5;html=1;rounded=1;strokeColor=#7A8485;strokeWidth=1.4;edgeStyle=none;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="380" y="94" as="sourcePoint" />
+            <mxPoint x="380" y="128" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="5" value="Graph Compiler（可选）：算子融合、拆分、调度规划" style="rounded=0;whiteSpace=wrap;html=1;arcSize=10;fillColor=none;strokeColor=none;strokeWidth=0;fontColor=#565F60;fontSize=12;fontFamily=PingFang SC, Helvetica Neue, Arial, sans-serif;fontStyle=0;align=left;verticalAlign=middle;spacingLeft=8;spacingRight=8;spacingTop=4;spacingBottom=4;" vertex="1" parent="1">
+          <mxGeometry x="392" y="97" width="340" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="6" value="" style="rounded=1;whiteSpace=wrap;html=1;arcSize=8;fillColor=#E8F1F2;strokeColor=#215963;strokeWidth=1.2;fontColor=#202527;fontSize=13;fontFamily=PingFang SC, Helvetica Neue, Arial, sans-serif;fontStyle=0;align=center;verticalAlign=middle;spacingLeft=8;spacingRight=8;spacingTop=4;spacingBottom=4;" vertex="1" parent="1">
+          <mxGeometry x="32" y="132" width="696" height="130" as="geometry" />
+        </mxCell>
+        <mxCell id="7" value="GPU Kernel 程序" style="rounded=0;whiteSpace=wrap;html=1;arcSize=10;fillColor=none;strokeColor=none;strokeWidth=0;fontColor=#1B4B54;fontSize=15;fontFamily=PingFang SC, Helvetica Neue, Arial, sans-serif;fontStyle=1;align=center;verticalAlign=middle;spacingLeft=8;spacingRight=8;spacingTop=4;spacingBottom=4;" vertex="1" parent="1">
+          <mxGeometry x="32" y="140" width="696" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="8" value="&lt;div style=&quot;line-height:1.35;&quot;&gt;&lt;span style=&quot;font-size:14px;font-weight:600;color:#1B4B54;&quot;&gt;Triton&lt;/span&gt;&lt;br/&gt;&lt;span style=&quot;font-size:11.5px;font-weight:400;color:#565F60;&quot;&gt;Tile 级编程&lt;/span&gt;&lt;/div&gt;" style="rounded=1;whiteSpace=wrap;html=1;arcSize=14;fillColor=#FDFCF9;strokeColor=#215963;strokeWidth=1;fontColor=#202527;fontSize=13;fontFamily=PingFang SC, Helvetica Neue, Arial, sans-serif;fontStyle=0;align=center;verticalAlign=middle;spacingLeft=8;spacingRight=8;spacingTop=4;spacingBottom=4;" vertex="1" parent="1">
+          <mxGeometry x="52" y="172" width="316" height="54" as="geometry" />
+        </mxCell>
+        <mxCell id="9" value="&lt;div style=&quot;line-height:1.35;&quot;&gt;&lt;span style=&quot;font-size:14px;font-weight:600;color:#202527;&quot;&gt;CUDA C++&lt;/span&gt;&lt;br/&gt;&lt;span style=&quot;font-size:11.5px;font-weight:400;color:#565F60;&quot;&gt;更显式的线程及硬件控制&lt;/span&gt;&lt;/div&gt;" style="rounded=1;whiteSpace=wrap;html=1;arcSize=14;fillColor=#FDFCF9;strokeColor=#D5D3C8;strokeWidth=1;fontColor=#202527;fontSize=13;fontFamily=PingFang SC, Helvetica Neue, Arial, sans-serif;fontStyle=0;align=center;verticalAlign=middle;spacingLeft=8;spacingRight=8;spacingTop=4;spacingBottom=4;" vertex="1" parent="1">
+          <mxGeometry x="392" y="172" width="316" height="54" as="geometry" />
+        </mxCell>
+        <mxCell id="10" value="由程序员手写，或由上层编译器生成" style="rounded=0;whiteSpace=wrap;html=1;arcSize=10;fillColor=none;strokeColor=none;strokeWidth=0;fontColor=#565F60;fontSize=12;fontFamily=PingFang SC, Helvetica Neue, Arial, sans-serif;fontStyle=0;align=center;verticalAlign=middle;spacingLeft=8;spacingRight=8;spacingTop=4;spacingBottom=4;" vertex="1" parent="1">
+          <mxGeometry x="32" y="232" width="696" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="11" value="" style="endArrow=classic;endSize=5;html=1;rounded=1;strokeColor=#7A8485;strokeWidth=1.4;edgeStyle=none;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="380" y="264" as="sourcePoint" />
+            <mxPoint x="380" y="298" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="12" value="Kernel Compiler：优化、布局映射、指令生成" style="rounded=0;whiteSpace=wrap;html=1;arcSize=10;fillColor=none;strokeColor=none;strokeWidth=0;fontColor=#565F60;fontSize=12;fontFamily=PingFang SC, Helvetica Neue, Arial, sans-serif;fontStyle=0;align=left;verticalAlign=middle;spacingLeft=8;spacingRight=8;spacingTop=4;spacingBottom=4;" vertex="1" parent="1">
+          <mxGeometry x="392" y="267" width="340" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="13" value="&lt;div style=&quot;line-height:1.35;&quot;&gt;&lt;span style=&quot;font-size:14px;font-weight:600;color:#202527;&quot;&gt;数据组织&lt;/span&gt;&lt;br/&gt;&lt;span style=&quot;font-size:11.5px;font-weight:400;color:#565F60;&quot;&gt;Tensor → Tile → Element · 布局、访存、数据复用&lt;/span&gt;&lt;/div&gt;" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fillColor=#FAF9F5;strokeColor=#D5D3C8;strokeWidth=1;fontColor=#202527;fontSize=13;fontFamily=PingFang SC, Helvetica Neue, Arial, sans-serif;fontStyle=0;align=center;verticalAlign=middle;spacingLeft=8;spacingRight=8;spacingTop=4;spacingBottom=4;" vertex="1" parent="1">
+          <mxGeometry x="32" y="302" width="336" height="78" as="geometry" />
+        </mxCell>
+        <mxCell id="14" value="&lt;div style=&quot;line-height:1.35;&quot;&gt;&lt;span style=&quot;font-size:14px;font-weight:600;color:#202527;&quot;&gt;执行组织&lt;/span&gt;&lt;br/&gt;&lt;span style=&quot;font-size:11.5px;font-weight:400;color:#565F60;&quot;&gt;Grid → Block → Warp → Thread · 线程映射、协作与同步&lt;/span&gt;&lt;/div&gt;" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fillColor=#FAF9F5;strokeColor=#D5D3C8;strokeWidth=1;fontColor=#202527;fontSize=13;fontFamily=PingFang SC, Helvetica Neue, Arial, sans-serif;fontStyle=0;align=center;verticalAlign=middle;spacingLeft=8;spacingRight=8;spacingTop=4;spacingBottom=4;" vertex="1" parent="1">
+          <mxGeometry x="392" y="302" width="336" height="78" as="geometry" />
+        </mxCell>
+        <mxCell id="15" value="" style="endArrow=classic;endSize=5;html=1;rounded=1;strokeColor=#7A8485;strokeWidth=1.4;edgeStyle=none;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="380" y="382" as="sourcePoint" />
+            <mxPoint x="380" y="416" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="16" value="机器指令 + Kernel Launch + 硬件调度" style="rounded=0;whiteSpace=wrap;html=1;arcSize=10;fillColor=none;strokeColor=none;strokeWidth=0;fontColor=#565F60;fontSize=12;fontFamily=PingFang SC, Helvetica Neue, Arial, sans-serif;fontStyle=0;align=left;verticalAlign=middle;spacingLeft=8;spacingRight=8;spacingTop=4;spacingBottom=4;" vertex="1" parent="1">
+          <mxGeometry x="392" y="385" width="340" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="17" value="&lt;div style=&quot;line-height:1.35;&quot;&gt;&lt;span style=&quot;font-size:15px;font-weight:600;color:#8C3220;&quot;&gt;GPU 硬件执行&lt;/span&gt;&lt;br/&gt;&lt;span style=&quot;font-size:12px;font-weight:400;color:#565F60;&quot;&gt;SM / Tensor Core / Register / Shared Memory&lt;/span&gt;&lt;/div&gt;" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fillColor=#F7ECE9;strokeColor=#B5624E;strokeWidth=1.2;fontColor=#202527;fontSize=13;fontFamily=PingFang SC, Helvetica Neue, Arial, sans-serif;fontStyle=0;align=center;verticalAlign=middle;spacingLeft=8;spacingRight=8;spacingTop=4;spacingBottom=4;" vertex="1" parent="1">
+          <mxGeometry x="32" y="420" width="696" height="72" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

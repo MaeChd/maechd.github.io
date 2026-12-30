@@ -1,0 +1,1252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>DeepGEMM Day 0: Six Core Concepts and GPU Hardware Constants — Da Chang</title>
+<meta name="description" content="Reviewing the six foundational GPU concepts behind DeepGEMM (SM, Warp/Thread Block, Shared Memory/Registers, Tensor Core/WGMMA, TMA, Pipeline/Occupancy) alongside an H100 hardware constants cheat sheet." />
+<link rel="canonical" href="https://maechd.github.io/blog/2026-10-24-deepgemm-day-0/" />
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23FAF9F5'/%3E%3Crect x='2' y='2' width='60' height='60' rx='10' fill='none' stroke='%23215963' stroke-opacity='0.28' stroke-width='2'/%3E%3Ctext x='32' y='44' text-anchor='middle' font-family='Georgia,serif' font-size='36' font-weight='600' fill='%23215963'%3ED%3C/text%3E%3C/svg%3E" />
+<script>
+  if (new URLSearchParams(window.location.search).get("lang") === "zh") {
+    document.documentElement.classList.add("lang-pending");
+  }
+</script>
+<noscript><style>html.lang-pending body { visibility: visible !important; }</style></noscript>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.21/dist/katex.min.css" crossorigin="anonymous" />
+<link rel="stylesheet" href="../assets/blog.css" />
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.21/dist/katex.min.js" crossorigin="anonymous"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.21/dist/contrib/auto-render.min.js" crossorigin="anonymous"></script>
+</head>
+<body data-page-type="post" data-blog-base="../" data-home-href="../../" data-title-en="DeepGEMM Day 0: Six Core Concepts and GPU Hardware Constants — Da Chang" data-title-zh="DeepGEMM Day 0：六个核心概念与 GPU 硬件常数 — 昌达 (Da Chang)">
+
+  <aside>
+    <div class="aside-inner">
+      <a class="author-card" href="../../" data-lang-link>
+        <div class="author-avatar">
+          <img src="../../img/me_v2.jpg" alt="Da Chang" />
+        </div>
+        <div class="author-name" data-en="Da Chang<small>昌达</small>" data-zh="昌 达<small>Da Chang</small>">Da Chang<small>昌达</small></div>
+      </a>
+
+      <div class="sidebar-section desktop-only">
+        <h2 class="sidebar-title" data-en="On this page" data-zh="本页目录">On this page</h2>
+        <div class="toc-list lang-pane desktop-toc" data-lang="en"><a href="#en-part-i-six-core-concepts">Part I: Six Core Concepts</a>
+<a href="#en-1-sm-streaming-multiprocessor" class="toc-sub">1. SM — Streaming Multiprocessor</a>
+<a href="#en-2-warp-thread-block" class="toc-sub">2. Warp / Thread Block</a>
+<a href="#en-3-shared-memory-registers" class="toc-sub">3. Shared Memory / Registers</a>
+<a href="#en-4-tensor-core-wgmma" class="toc-sub">4. Tensor Core / WGMMA</a>
+<a href="#en-5-tma-tensor-memory-accelerator" class="toc-sub">5. TMA — Tensor Memory Accelerator</a>
+<a href="#en-6-pipeline-occupancy" class="toc-sub">6. Pipeline / Occupancy</a>
+<a href="#en-7-putting-all-six-concepts-together" class="toc-sub">7. Putting All Six Concepts Together</a>
+<a href="#en-part-ii-gpu-hardware-constants-cheat-sheet-h100">Part II: GPU Hardware Constants Cheat Sheet (H100)</a>
+<a href="#en-1-data-types-and-storage-sizes" class="toc-sub">1. Data Types and Storage Sizes</a>
+<a href="#en-2-thread-organization-constants" class="toc-sub">2. Thread Organization Constants</a>
+<a href="#en-3-h100-sm-hardware-resource-limits" class="toc-sub">3. H100 SM Hardware Resource Limits</a>
+<a href="#en-4-shared-memory-memory-access-and-tma-constants" class="toc-sub">4. Shared Memory, Memory Access, and TMA Constants</a>
+<a href="#en-5-common-tunable-parameters-in-deepgemm" class="toc-sub">5. Common Tunable Parameters in DeepGEMM</a>
+<a href="#en-6-putting-the-numbers-to-work" class="toc-sub">6. Putting the Numbers to Work</a>
+<a href="#en-7-querying-your-own-gpu-specs" class="toc-sub">7. Querying Your Own GPU Specs</a>
+<a href="#en-8-ten-numbers-worth-memorizing-first" class="toc-sub">8. Ten Numbers Worth Memorizing First</a></div>
+        <div class="toc-list lang-pane desktop-toc" data-lang="zh" hidden><a href="#zh-第一部分-六个核心概念">第一部分：六个核心概念</a>
+<a href="#zh-1-sm-streaming-multiprocessor-流式多处理器" class="toc-sub">1. SM — Streaming Multiprocessor（流式多处理器）</a>
+<a href="#zh-2-warp-thread-block-线程束与线程块" class="toc-sub">2. Warp / Thread Block（线程束与线程块）</a>
+<a href="#zh-3-shared-memory-registers-共享内存与寄存器" class="toc-sub">3. Shared Memory / Registers（共享内存与寄存器）</a>
+<a href="#zh-4-tensor-core-wgmma-张量核心与矩阵乘加指令" class="toc-sub">4. Tensor Core / WGMMA（张量核心与矩阵乘加指令）</a>
+<a href="#zh-5-tma-tensor-memory-accelerator-张量内存加速器" class="toc-sub">5. TMA — Tensor Memory Accelerator（张量内存加速器）</a>
+<a href="#zh-6-pipeline-occupancy-流水线与占用率" class="toc-sub">6. Pipeline / Occupancy（流水线与占用率）</a>
+<a href="#zh-7-将六组概念放在同一个系统里" class="toc-sub">7. 将六组概念放在同一个系统里</a>
+<a href="#zh-第二部分-gpu-硬件常数速查表-h100">第二部分：GPU 硬件常数速查表（H100）</a>
+<a href="#zh-1-数据类型与存储单位" class="toc-sub">1. 数据类型与存储单位</a>
+<a href="#zh-2-gpu-线程组织常数" class="toc-sub">2. GPU 线程组织常数</a>
+<a href="#zh-3-h100-sm-的硬件资源常数" class="toc-sub">3. H100 SM 的硬件资源常数</a>
+<a href="#zh-4-shared-memory-访存和-tma-常数" class="toc-sub">4. Shared Memory、访存和 TMA 常数</a>
+<a href="#zh-5-deepgemm-中常见的可调数字" class="toc-sub">5. DeepGEMM 中常见的可调数字</a>
+<a href="#zh-6-用这些数字做一次实际计算" class="toc-sub">6. 用这些数字做一次实际计算</a>
+<a href="#zh-7-如何查询自己-gpu-的具体数值" class="toc-sub">7. 如何查询自己 GPU 的具体数值？</a>
+<a href="#zh-8-建议优先记住的-10-个数字" class="toc-sub">8. 建议优先记住的 10 个数字</a></div>
+      </div>
+    </div>
+  </aside>
+
+  <main>
+    <nav class="top-nav" aria-label="Blog navigation">
+      <a href="../../" data-lang-link data-en="Home" data-zh="主页">Home</a>
+      <a href="../" data-lang-link data-en="Blog" data-zh="博客">Blog</a>
+      <button type="button" class="search-trigger" id="searchTrigger" aria-expanded="false" aria-controls="searchPanel" data-en="Search" data-zh="搜索">Search</button>
+      <div class="lang-switch" id="langSwitch" role="group" aria-label="Language">
+        <button type="button" data-set-lang="en" aria-pressed="true">EN</button>
+        <button type="button" data-set-lang="zh" aria-pressed="false">中文</button>
+      </div>
+    </nav>
+
+    <div class="search-panel" id="searchPanel" hidden>
+      <div class="search-input-wrap">
+        <input type="search" class="search-input" id="searchInput" autocomplete="off" placeholder="Search posts by title, topic, or keywords…" aria-label="Search blog posts" />
+      </div>
+      <p class="search-empty" id="searchEmpty" hidden></p>
+      <ul class="search-results" id="searchResults"></ul>
+    </div>
+
+    <article class="article-wrap">
+      <div class="byline">
+        <a class="byline-cat" href="../#systems" data-lang-link data-en="Systems &amp; Kernels" data-zh="系统与算子">Systems &amp; Kernels</a>
+        <span aria-hidden="true">·</span>
+        <time datetime="2026-10-24">2026-10-24</time>
+        <span aria-hidden="true">·</span>
+        <span data-en="11 min read" data-zh="约 12 分钟阅读">11 min read</span>
+      </div>
+
+      <h1 class="article-title" data-en="DeepGEMM Day 0: Six Core Concepts and GPU Hardware Constants" data-zh="DeepGEMM Day 0：六个核心概念与 GPU 硬件常数">DeepGEMM Day 0: Six Core Concepts and GPU Hardware Constants</h1>
+
+      <details class="mobile-toc">
+        <summary data-en="On this page" data-zh="本页目录">On this page</summary>
+        <div class="toc-list lang-pane mobile-toc-list" data-lang="en"><a href="#en-part-i-six-core-concepts">Part I: Six Core Concepts</a>
+<a href="#en-1-sm-streaming-multiprocessor" class="toc-sub">1. SM — Streaming Multiprocessor</a>
+<a href="#en-2-warp-thread-block" class="toc-sub">2. Warp / Thread Block</a>
+<a href="#en-3-shared-memory-registers" class="toc-sub">3. Shared Memory / Registers</a>
+<a href="#en-4-tensor-core-wgmma" class="toc-sub">4. Tensor Core / WGMMA</a>
+<a href="#en-5-tma-tensor-memory-accelerator" class="toc-sub">5. TMA — Tensor Memory Accelerator</a>
+<a href="#en-6-pipeline-occupancy" class="toc-sub">6. Pipeline / Occupancy</a>
+<a href="#en-7-putting-all-six-concepts-together" class="toc-sub">7. Putting All Six Concepts Together</a>
+<a href="#en-part-ii-gpu-hardware-constants-cheat-sheet-h100">Part II: GPU Hardware Constants Cheat Sheet (H100)</a>
+<a href="#en-1-data-types-and-storage-sizes" class="toc-sub">1. Data Types and Storage Sizes</a>
+<a href="#en-2-thread-organization-constants" class="toc-sub">2. Thread Organization Constants</a>
+<a href="#en-3-h100-sm-hardware-resource-limits" class="toc-sub">3. H100 SM Hardware Resource Limits</a>
+<a href="#en-4-shared-memory-memory-access-and-tma-constants" class="toc-sub">4. Shared Memory, Memory Access, and TMA Constants</a>
+<a href="#en-5-common-tunable-parameters-in-deepgemm" class="toc-sub">5. Common Tunable Parameters in DeepGEMM</a>
+<a href="#en-6-putting-the-numbers-to-work" class="toc-sub">6. Putting the Numbers to Work</a>
+<a href="#en-7-querying-your-own-gpu-specs" class="toc-sub">7. Querying Your Own GPU Specs</a>
+<a href="#en-8-ten-numbers-worth-memorizing-first" class="toc-sub">8. Ten Numbers Worth Memorizing First</a></div>
+        <div class="toc-list lang-pane mobile-toc-list" data-lang="zh" hidden><a href="#zh-第一部分-六个核心概念">第一部分：六个核心概念</a>
+<a href="#zh-1-sm-streaming-multiprocessor-流式多处理器" class="toc-sub">1. SM — Streaming Multiprocessor（流式多处理器）</a>
+<a href="#zh-2-warp-thread-block-线程束与线程块" class="toc-sub">2. Warp / Thread Block（线程束与线程块）</a>
+<a href="#zh-3-shared-memory-registers-共享内存与寄存器" class="toc-sub">3. Shared Memory / Registers（共享内存与寄存器）</a>
+<a href="#zh-4-tensor-core-wgmma-张量核心与矩阵乘加指令" class="toc-sub">4. Tensor Core / WGMMA（张量核心与矩阵乘加指令）</a>
+<a href="#zh-5-tma-tensor-memory-accelerator-张量内存加速器" class="toc-sub">5. TMA — Tensor Memory Accelerator（张量内存加速器）</a>
+<a href="#zh-6-pipeline-occupancy-流水线与占用率" class="toc-sub">6. Pipeline / Occupancy（流水线与占用率）</a>
+<a href="#zh-7-将六组概念放在同一个系统里" class="toc-sub">7. 将六组概念放在同一个系统里</a>
+<a href="#zh-第二部分-gpu-硬件常数速查表-h100">第二部分：GPU 硬件常数速查表（H100）</a>
+<a href="#zh-1-数据类型与存储单位" class="toc-sub">1. 数据类型与存储单位</a>
+<a href="#zh-2-gpu-线程组织常数" class="toc-sub">2. GPU 线程组织常数</a>
+<a href="#zh-3-h100-sm-的硬件资源常数" class="toc-sub">3. H100 SM 的硬件资源常数</a>
+<a href="#zh-4-shared-memory-访存和-tma-常数" class="toc-sub">4. Shared Memory、访存和 TMA 常数</a>
+<a href="#zh-5-deepgemm-中常见的可调数字" class="toc-sub">5. DeepGEMM 中常见的可调数字</a>
+<a href="#zh-6-用这些数字做一次实际计算" class="toc-sub">6. 用这些数字做一次实际计算</a>
+<a href="#zh-7-如何查询自己-gpu-的具体数值" class="toc-sub">7. 如何查询自己 GPU 的具体数值？</a>
+<a href="#zh-8-建议优先记住的-10-个数字" class="toc-sub">8. 建议优先记住的 10 个数字</a></div>
+      </details>
+
+      <div class="prose lang-pane" data-lang="en">
+<p>Before reading DeepGEMM, it helps to review six core concepts:</p>
+<ol>
+<li><strong>SM (Streaming Multiprocessor)</strong>: how a GPU assigns thread blocks to compute units.</li>
+<li><strong>Warp / Thread Block</strong>: how threads collaborate to compute a matrix tile.</li>
+<li><strong>Shared Memory / Registers</strong>: why reusing on-chip data beats repeatedly reading HBM.</li>
+<li><strong>Tensor Core / WGMMA</strong>: how dedicated matrix multiply-accumulate instructions replace scalar arithmetic.</li>
+<li><strong>TMA (Tensor Memory Accelerator)</strong>: how asynchronous tensor transfers overlap memory traffic with compute.</li>
+<li><strong>Pipeline / Occupancy</strong>: how to hide latency while balancing register and shared memory budgets.</li>
+</ol>
+<p>Below are precise definitions for all six concepts, followed by a hardware constants reference sheet.</p>
+<h2 id="en-part-i-six-core-concepts">Part I: Six Core Concepts</h2>
+<h3 id="en-1-sm-streaming-multiprocessor">1. SM — Streaming Multiprocessor</h3>
+<blockquote>
+<p>An SM is a hardware unit in an NVIDIA GPU. An SM runs one or more thread blocks. An SM has warp schedulers, execution units, registers, and shared memory.</p>
+</blockquote>
+<p>An SM is a hardware compute unit inside an NVIDIA GPU. A GPU contains many SMs, and each SM can host and execute one or more Thread Blocks concurrently. Inside an SM sit execution units, warp schedulers, and on-chip memory resources.</p>
+<p>To keep the hierarchy sharp:</p>
+<ul>
+<li>The <strong>GPU</strong> is the complete processor;</li>
+<li>An <strong>SM</strong> is a compute unit inside the GPU;</li>
+<li><strong>CUDA Cores</strong> and <strong>Tensor Cores</strong> are execution units inside an SM.</li>
+</ul>
+<p>Thus, an SM is neither a CUDA Core nor a thread.</p>
+<h3 id="en-2-warp-thread-block">2. Warp / Thread Block</h3>
+<p>These two concepts must be defined separately.</p>
+<p><strong>Thread Block</strong></p>
+<blockquote>
+<p>A thread block is a group of threads that run on one SM.</p>
+</blockquote>
+<p>A Thread Block is a group of collaborating threads in CUDA. All threads in the same block execute on the same SM, can exchange data via Shared Memory, and coordinate through block-level synchronization.</p>
+<p><strong>Warp</strong></p>
+<blockquote>
+<p>A warp is a group of 32 threads in a CUDA thread block. The SM schedules instructions for warps.</p>
+</blockquote>
+<p>A Warp is the fundamental scheduling unit on an NVIDIA GPU: 32 threads executing under the SIMT model. For example, a 128-thread block corresponds to 4 warps.</p>
+<p>Note also that a <strong>Tile</strong> is neither a thread nor a hardware unit—it is a partitioned block of matrix data. Thread Blocks organize threads; Tiles describe the data those threads operate on. A block may compute a $64\times 64$ output tile, and in persistent-kernel schedules (such as in DeepGEMM), a single block can iterate across multiple tiles sequentially.</p>
+<h3 id="en-3-shared-memory-registers">3. Shared Memory / Registers</h3>
+<p><strong>Registers</strong></p>
+<blockquote>
+<p>Registers hold data for individual threads. Other threads cannot directly access these registers.</p>
+</blockquote>
+<p>Registers are fast on-chip storage inside an SM holding thread-private state, such as intermediate values and accumulators.</p>
+<p><strong>Shared Memory</strong></p>
+<blockquote>
+<p>Shared memory holds data that threads in the same block can use.</p>
+</blockquote>
+<p>Shared Memory is on-chip SRAM inside an SM shared among threads belonging to the same Thread Block.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Dimension</th>
+<th>Registers</th>
+<th>Shared Memory</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Ownership</td>
+<td>Single Thread</td>
+<td>Single Thread Block</td>
+</tr>
+<tr>
+<td>Access scope</td>
+<td>Thread-private</td>
+<td>Shared across the Block</td>
+</tr>
+<tr>
+<td>Typical role</td>
+<td>Intermediate values, accumulators</td>
+<td>Data reuse, inter-thread communication</td>
+</tr>
+<tr>
+<td>Resource limit</td>
+<td>Finite per-SM register file</td>
+<td>Finite per-SM shared memory capacity</td>
+</tr>
+</tbody>
+</table></div>
+<p>Why are they preferable to repeatedly reading HBM? HBM sits off-chip and incurs long transfer latency through the memory subsystem, whereas Registers and Shared Memory sit on-chip inside the SM with far lower latency and higher bandwidth. (Keep in mind, however, that global memory accesses can hit L1/L2 caches and do not always go all the way to HBM.)</p>
+<h3 id="en-4-tensor-core-wgmma">4. Tensor Core / WGMMA</h3>
+<p><strong>Tensor Core</strong></p>
+<blockquote>
+<p>A Tensor Core is a hardware unit that does matrix multiply-accumulate operations.</p>
+</blockquote>
+<p>Tensor Cores are specialized matrix compute units inside NVIDIA GPUs executing:</p>
+<div class="math-block">$$
+D=A B+C.
+$$</div>
+<p>Compared with CUDA Cores executing scalar multiply-adds one by one, Tensor Cores use dedicated matrix datapaths for dramatically higher throughput.</p>
+<p><strong>WGMMA — Warpgroup Matrix Multiply-Accumulate</strong></p>
+<blockquote>
+<p>WGMMA is an instruction family for Tensor Cores in NVIDIA Hopper GPUs. Four warps work together to issue a WGMMA operation.</p>
+</blockquote>
+<p>WGMMA is an asynchronous matrix multiply-accumulate instruction family introduced on Hopper. A <strong>Warpgroup</strong> consists of 4 warps (128 threads) cooperating to issue a WGMMA operation.</p>
+<p>Thus:</p>
+<ul>
+<li><strong>Tensor Core</strong> is the hardware;</li>
+<li><strong>WGMMA</strong> is the instruction family;</li>
+<li><strong>Warpgroup</strong> is the group of threads executing it.</li>
+</ul>
+<p>WGMMA is not the only Tensor Core interface—other NVIDIA architectures expose different matrix instructions.</p>
+<h3 id="en-5-tma-tensor-memory-accelerator">5. TMA — Tensor Memory Accelerator</h3>
+<blockquote>
+<p>TMA is a hardware unit that moves tensor data. On Hopper GPUs, TMA moves data between global memory and shared memory. The transfer can continue while threads do other work.</p>
+</blockquote>
+<p>TMA is Hopper's dedicated hardware engine for asynchronously moving multidimensional tensor tiles between Global Memory and Shared Memory.</p>
+<p>&quot;Asynchronous&quot; means threads can issue a transfer and proceed with independent work rather than stalling until the transfer finishes—for example:</p>
+<ul>
+<li>TMA loads Tile $k+1$</li>
+<li>WGMMA computes Tile $k$</li>
+</ul>
+<p>With proper pipelining and barriers, data movement and matrix compute overlap cleanly. TMA moves data; WGMMA computes; and proper synchronization is still required to confirm data arrival before reading.</p>
+<h3 id="en-6-pipeline-occupancy">6. Pipeline / Occupancy</h3>
+<p><strong>Pipeline</strong></p>
+<blockquote>
+<p>A pipeline divides work into stages. Different stages can process different data at the same time.</p>
+</blockquote>
+<p>Pipelining splits kernel work into stages—such as loading, matrix math, and epilogue write-back—so different stages run concurrently on different tiles, hiding memory latency.</p>
+<p><strong>Occupancy</strong></p>
+<blockquote>
+<p>Occupancy is the number of active warps on an SM divided by its maximum number of active warps.</p>
+</blockquote>
+<div class="math-block">$$
+\mathrm{Occupancy} = \frac{\text{Active Warps}}{\text{Maximum Active Warps}}.
+$$</div>
+<p>For instance, if an SM supports up to 64 warps and currently hosts 16 resident warps, theoretical occupancy is $16/64 = 25\%$.</p>
+<p>Occupancy is not synonymous with compute utilization. Higher occupancy helps hide latency, yet pushing occupancy higher does not automatically maximize throughput because additional concurrent warps also consume Registers and Shared Memory.</p>
+<h3 id="en-7-putting-all-six-concepts-together">7. Putting All Six Concepts Together</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Category</th>
+<th>Concept</th>
+<th>Core Question Answered</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Execution organization</td>
+<td>SM</td>
+<td>Where work executes</td>
+</tr>
+<tr>
+<td>Execution organization</td>
+<td>Thread Block / Warp</td>
+<td>Which threads collaborate</td>
+</tr>
+<tr>
+<td>Data storage</td>
+<td>Registers / Shared Memory</td>
+<td>Where on-chip data lives</td>
+</tr>
+<tr>
+<td>Compute</td>
+<td>Tensor Core / WGMMA</td>
+<td>How matrix multiply-accumulate executes</td>
+</tr>
+<tr>
+<td>Data movement</td>
+<td>TMA</td>
+<td>How matrix tiles are transferred</td>
+</tr>
+<tr>
+<td>Performance organization</td>
+<td>Pipeline / Occupancy</td>
+<td>How concurrency hides latency</td>
+</tr>
+</tbody>
+</table></div>
+<p>When reading DeepGEMM, keep this flow in mind:</p>
+<div class="math-block">$$
+\text{Block/Warp Scheduling} \longrightarrow \text{TMA Load} \longrightarrow \text{Shared Memory} \longrightarrow \text{WGMMA Compute} \longrightarrow \text{Write-Back}
+$$</div>
+<p>Pipelining orchestrates overlap across these stages, while Occupancy measures warp residency on each SM. Together, these six concepts form a unified picture of how a GPU kernel organizes threads, memory, math, and hardware resources.</p>
+<p>Before diving into DeepGEMM's source code, make sure the distinctions between <strong>Thread Block vs. Warp</strong>, <strong>Shared Memory vs. Registers</strong>, and <strong>Tensor Core vs. WGMMA</strong> are crystal clear—they underpin TMA and pipelining.</p>
+<h2 id="en-part-ii-gpu-hardware-constants-cheat-sheet-h100">Part II: GPU Hardware Constants Cheat Sheet (H100)</h2>
+<p>Just as C/C++ beginners memorize <code>int = 4 Bytes</code> and <code>float = 4 Bytes</code>, CUDA and DeepGEMM learners benefit from maintaining a hardware constants cheat sheet—while distinguishing three categories of numbers:</p>
+<ul>
+<li><strong>Fixed constants</strong>: dictated by CUDA or specific instructions;</li>
+<li><strong>Hardware limits</strong>: specific to a GPU architecture (here <strong>NVIDIA H100, Hopper, Compute Capability 9.0</strong>);</li>
+<li><strong>Tunable parameters</strong>: chosen by the kernel author, not hardware constants.</li>
+</ul>
+<h3 id="en-1-data-types-and-storage-sizes">1. Data Types and Storage Sizes</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Data Type</th>
+<th>Bit Width</th>
+<th>Storage Size</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>int8</code> / <code>char</code></td>
+<td>8 bits</td>
+<td>1 Byte</td>
+</tr>
+<tr>
+<td><code>int16</code></td>
+<td>16 bits</td>
+<td>2 Bytes</td>
+</tr>
+<tr>
+<td><code>int32</code> / <code>int</code></td>
+<td>32 bits</td>
+<td>4 Bytes</td>
+</tr>
+<tr>
+<td><code>int64</code></td>
+<td>64 bits</td>
+<td>8 Bytes</td>
+</tr>
+<tr>
+<td><code>FP4</code></td>
+<td>4 bits</td>
+<td>0.5 Byte/element (packed)</td>
+</tr>
+<tr>
+<td><code>FP8</code></td>
+<td>8 bits</td>
+<td>1 Byte</td>
+</tr>
+<tr>
+<td><code>FP16</code> / <code>half</code></td>
+<td>16 bits</td>
+<td>2 Bytes</td>
+</tr>
+<tr>
+<td><code>BF16</code></td>
+<td>16 bits</td>
+<td>2 Bytes</td>
+</tr>
+<tr>
+<td><code>FP32</code> / <code>float</code></td>
+<td>32 bits</td>
+<td>4 Bytes</td>
+</tr>
+<tr>
+<td><code>FP64</code> / <code>double</code></td>
+<td>64 bits</td>
+<td>8 Bytes</td>
+</tr>
+</tbody>
+</table></div>
+<p>Basic conversions:</p>
+<div class="math-block">$$
+1\ \text{Byte}=8\ \text{bits}, \qquad 1\ \text{KiB}=1024\ \text{Bytes}, \qquad 1\ \text{MiB}=1024\ \text{KiB}.
+$$</div>
+<p>Note that <code>int = 4 Bytes</code> reflects standard CUDA environments rather than a universal C mandate; FP4 storage is packed and typically paired with scaling factors; and TF32 uses standard 4-byte FP32 storage as input rather than a standalone 19-bit memory format.</p>
+<h3 id="en-2-thread-organization-constants">2. Thread Organization Constants</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Concept</th>
+<th>Value</th>
+<th>Nature</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1 Warp</td>
+<td>32 Threads</td>
+<td>Fixed by CUDA</td>
+</tr>
+<tr>
+<td>1 Warpgroup (Hopper WGMMA)</td>
+<td>4 Warps</td>
+<td>Instruction-defined</td>
+</tr>
+<tr>
+<td>1 Warpgroup</td>
+<td>128 Threads</td>
+<td>Instruction-defined</td>
+</tr>
+<tr>
+<td>1 Thread Block</td>
+<td>1–1024 Threads</td>
+<td>Program-chosen, hardware-capped</td>
+</tr>
+<tr>
+<td>Common Block Size</td>
+<td>128 / 256 Threads</td>
+<td>Engineering choice</td>
+</tr>
+<tr>
+<td>128-Thread Block</td>
+<td>4 Warps</td>
+<td>Derived</td>
+</tr>
+<tr>
+<td>256-Thread Block</td>
+<td>8 Warps</td>
+<td>Derived</td>
+</tr>
+<tr>
+<td>Max Threads / Block (H100)</td>
+<td>1024</td>
+<td>Hardware limit</td>
+</tr>
+</tbody>
+</table></div>
+<div class="math-block">$$
+1\ \text{Warpgroup} = 4\ \text{Warps} = 128\ \text{Threads}, \qquad N_{\mathrm{Warps}} = \left\lceil\frac{N_{\mathrm{Threads}}}{32}\right\rceil.
+$$</div>
+<p>Remember: warp size is fixed, whereas block size is up to you—Hopper's 128-thread warpgroup does not force every CUDA block to have exactly 128 threads.</p>
+<h3 id="en-3-h100-sm-hardware-resource-limits">3. H100 SM Hardware Resource Limits</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Hardware Resource</th>
+<th>H100 Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Max resident Threads / SM</td>
+<td>2048</td>
+</tr>
+<tr>
+<td>Max resident Warps / SM</td>
+<td>64</td>
+</tr>
+<tr>
+<td>Max resident Blocks / SM</td>
+<td>32</td>
+</tr>
+<tr>
+<td>Max Registers / Thread</td>
+<td>255</td>
+</tr>
+<tr>
+<td>Registers / SM</td>
+<td>65,536 (32-bit registers)</td>
+</tr>
+<tr>
+<td>Register File / SM</td>
+<td>256 KiB</td>
+</tr>
+<tr>
+<td>Max Shared Memory / SM</td>
+<td>228 KiB</td>
+</tr>
+<tr>
+<td>Max Shared Memory / Block</td>
+<td>227 KiB</td>
+</tr>
+</tbody>
+</table></div>
+<p>These are individual upper bounds and cannot necessarily be attained simultaneously. On H100, $64\ \text{Warps} \times 32\ \text{Threads} = 2048\ \text{Threads}$, so thread and warp ceilings match; yet high register or shared memory usage per block will cap resident blocks well before reaching 2048 threads. Likewise, 228 KiB is the configurable maximum Shared Memory per SM, not an automatic default.</p>
+<h3 id="en-4-shared-memory-memory-access-and-tma-constants">4. Shared Memory, Memory Access, and TMA Constants</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Concept</th>
+<th>Value</th>
+<th>Scope</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Shared Memory Banks</td>
+<td>32 Banks</td>
+<td>H100</td>
+</tr>
+<tr>
+<td>Standard Bank Width</td>
+<td>4 Bytes (32 bits)</td>
+<td>H100</td>
+</tr>
+<tr>
+<td>Contiguous 32 × FP32 Warp Load</td>
+<td>128 Bytes</td>
+<td>Derived</td>
+</tr>
+<tr>
+<td>1D TMA Bulk Copy Alignment</td>
+<td>16 Bytes</td>
+<td>Hopper 1D bulk copy</td>
+</tr>
+<tr>
+<td>1D TMA Bulk Copy Transfer Size</td>
+<td>Multiple of 16 Bytes</td>
+<td>Hopper 1D bulk copy</td>
+</tr>
+<tr>
+<td>Hopper TMA Tensor Rank</td>
+<td>1D–5D</td>
+<td>Hardware capability</td>
+</tr>
+</tbody>
+</table></div>
+<p>The key identity</p>
+<div class="math-block">$$
+32\ \text{Banks}\times 4\ \text{Bytes}=128\ \text{Bytes}
+$$</div>
+<p>shows why 32 banks each supplying a 32-bit word deliver 128 Bytes together (explaining why coalesced/conflict-free access matters), though actual instruction throughput depends on the access pattern. Note also that the 16-byte rule applies specifically to 1D TMA bulk copies, while multidimensional TMA tensor copies have their own layout constraints.</p>
+<h3 id="en-5-common-tunable-parameters-in-deepgemm">5. Common Tunable Parameters in DeepGEMM</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Example Values</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>BLOCK_M</code></td>
+<td>64, 128</td>
+<td>Output tile rows</td>
+</tr>
+<tr>
+<td><code>BLOCK_N</code></td>
+<td>64, 128, 256</td>
+<td>Output tile columns</td>
+</tr>
+<tr>
+<td><code>BLOCK_K</code></td>
+<td>32, 64, 128</td>
+<td>$K$-dimension tile size</td>
+</tr>
+<tr>
+<td><code>num_stages</code></td>
+<td>2, 3, 4, 5</td>
+<td>Pipeline stages</td>
+</tr>
+<tr>
+<td><code>num_warps</code></td>
+<td>4, 8</td>
+<td>Warp configuration</td>
+</tr>
+<tr>
+<td><code>num_sms</code></td>
+<td>GPU-dependent</td>
+<td>Active SM count</td>
+</tr>
+</tbody>
+</table></div>
+<p>For instance, $(B_M,B_N,B_K)=(64,128,32)$ computes $64\times 128$ output tiles while stepping 32 elements along $K$ per iteration—without implying $64\times 128$ threads per block, since each thread and Tensor Core instruction handles multiple output elements.</p>
+<h3 id="en-6-putting-the-numbers-to-work">6. Putting the Numbers to Work</h3>
+<p>Suppose an H100 kernel uses 128 threads per block and 64 32-bit registers per thread (ignoring allocation granularity and other limits for a back-of-the-envelope estimate):</p>
+<div class="math-block">$$
+128\times 64 = 8192\ \text{Registers / Block}.
+$$</div>
+<p>With 65,536 registers per SM on H100:</p>
+<div class="math-block">$$
+\left\lfloor\frac{65536}{8192}\right\rfloor = 8\ \text{Blocks} \implies 8\times 128 = 1024\ \text{Threads},
+$$</div>
+<p>yielding a register-limited theoretical occupancy of</p>
+<div class="math-block">$$
+\frac{1024}{2048} = 50\%.
+$$</div>
+<p>In practice, Shared Memory, block limits, and register allocation granularity also apply. This example shows why memorizing hardware constants pays off: they immediately quantify kernel resource bottlenecks.</p>
+<h3 id="en-7-querying-your-own-gpu-specs">7. Querying Your Own GPU Specs</h3>
+<p>You do not need to memorize specs for every GPU—PyTorch and CUDA expose them directly:</p>
+<pre><code class="language-python">import torch
+
+p = torch.cuda.get_device_properties(0)
+print(&quot;GPU:&quot;, p.name)
+print(&quot;Compute Capability:&quot;, p.major, p.minor)
+print(&quot;SM count:&quot;, p.multi_processor_count)
+
+for key in [
+    &quot;warp_size&quot;,
+    &quot;max_threads_per_block&quot;,
+    &quot;max_threads_per_multi_processor&quot;,
+    &quot;regs_per_multiprocessor&quot;,
+    &quot;shared_memory_per_block&quot;,
+    &quot;shared_memory_per_multiprocessor&quot;,
+]:
+    print(key, getattr(p, key, &quot;Not exposed&quot;))
+</code></pre>
+<p>If any field is omitted in your PyTorch build, query <code>cudaGetDeviceProperties</code> directly via the CUDA Runtime API.</p>
+<h3 id="en-8-ten-numbers-worth-memorizing-first">8. Ten Numbers Worth Memorizing First</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>Item</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>01</td>
+<td>1 Byte</td>
+<td>8 bits</td>
+</tr>
+<tr>
+<td>02</td>
+<td>1 FP32 / int32</td>
+<td>4 Bytes</td>
+</tr>
+<tr>
+<td>03</td>
+<td>1 BF16 / FP16</td>
+<td>2 Bytes</td>
+</tr>
+<tr>
+<td>04</td>
+<td>1 FP8</td>
+<td>1 Byte</td>
+</tr>
+<tr>
+<td>05</td>
+<td>1 Warp</td>
+<td>32 Threads</td>
+</tr>
+<tr>
+<td>06</td>
+<td>1 Hopper Warpgroup</td>
+<td>4 Warps = 128 Threads</td>
+</tr>
+<tr>
+<td>07</td>
+<td>H100 Max Threads / Block</td>
+<td>1024</td>
+</tr>
+<tr>
+<td>08</td>
+<td>H100 Max Warps / SM</td>
+<td>64</td>
+</tr>
+<tr>
+<td>09</td>
+<td>H100 Registers / SM</td>
+<td>65,536 (32-bit Registers)</td>
+</tr>
+<tr>
+<td>10</td>
+<td>H100 Max Shared Memory / SM</td>
+<td>228 KiB</td>
+</tr>
+</tbody>
+</table></div>
+<p>The first six are fundamental storage and execution units; the last four are H100-specific limits. Keeping three core tables—data type sizes, thread constants, and target GPU resource limits—gives every future analysis of <code>BLOCK_M</code>, <code>num_stages</code>, or register pressure a concrete quantitative anchor.</p>
+
+      </div>
+
+      <div class="prose lang-pane" data-lang="zh" hidden>
+<p>今天回顾一下 DeepGEMM 会涉及的 6 个关键概念：</p>
+<ol>
+<li><strong>SM（Streaming Multiprocessor）</strong>：GPU 如何将线程块分配给计算单元？</li>
+<li><strong>Warp / Thread Block</strong>：线程怎样协作处理一个矩阵 Tile？</li>
+<li><strong>Shared Memory / Registers</strong>：为什么复用片上数据比重复读取 HBM 更加高效？</li>
+<li><strong>Tensor Core / WGMMA</strong>：如何用专门的矩阵乘加指令代替普通标量乘加？</li>
+<li><strong>TMA（Tensor Memory Accelerator）</strong>：如何异步搬运数据，让计算与访存重叠？</li>
+<li><strong>Pipeline / Occupancy</strong>：如何在隐藏延迟的同时控制寄存器和共享内存消耗？</li>
+</ol>
+<p>下面分别回顾这 6 个概念的精确定义。</p>
+<h2 id="zh-第一部分-六个核心概念">第一部分：六个核心概念</h2>
+<h3 id="zh-1-sm-streaming-multiprocessor-流式多处理器">1. SM — Streaming Multiprocessor（流式多处理器）</h3>
+<blockquote>
+<p>An SM is a hardware unit in an NVIDIA GPU. An SM runs one or more thread blocks. An SM has warp schedulers, execution units, registers, and shared memory.</p>
+</blockquote>
+<p>SM 是 NVIDIA GPU 内部的一个硬件计算单元。一个 GPU 包含多个 SM，每个 SM 可以同时驻留并执行一个或多个 Thread Block。SM 内部包含执行指令所需的计算单元、线程调度器和片上存储资源。</p>
+<p>需要明确：</p>
+<ul>
+<li>GPU 是完整的处理器；</li>
+<li>SM 是 GPU 内部的计算单元；</li>
+<li>CUDA Core 和 Tensor Core 是 SM 内部的执行单元。</li>
+</ul>
+<p>因此，SM 不是一个 CUDA Core，也不是一个线程。</p>
+<h3 id="zh-2-warp-thread-block-线程束与线程块">2. Warp / Thread Block（线程束与线程块）</h3>
+<p>这两个概念必须分别定义。</p>
+<p><strong>Thread Block</strong></p>
+<blockquote>
+<p>A thread block is a group of threads that run on one SM.</p>
+</blockquote>
+<p>Thread Block 是 CUDA 程序中一组协作执行的线程。同一个 Block 的线程在同一个 SM 上执行，可以通过 Shared Memory 交换数据，并通过同步操作协调执行。</p>
+<p><strong>Warp</strong></p>
+<blockquote>
+<p>A warp is a group of 32 threads in a CUDA thread block. The SM schedules instructions for warps.</p>
+</blockquote>
+<p>Warp 是 NVIDIA GPU 的基本线程调度单位。一个 Warp 包含 32 个线程，线程通过 SIMT 模型执行指令。例如，一个 Block 包含 128 个线程，则对应 4 个 Warp。</p>
+<p>另外，Tile 不是线程，也不是硬件单元。Tile 是从矩阵中划分出来的一块数据。Thread Block 负责组织线程，Tile 描述这些线程处理的数据。</p>
+<p>例如，Block 可以负责计算输出矩阵中的一个 $64\times 64$ Tile。在 DeepGEMM 的某些持久化调度实现中，一个 Block 还可以先后处理多个 Tile。</p>
+<h3 id="zh-3-shared-memory-registers-共享内存与寄存器">3. Shared Memory / Registers（共享内存与寄存器）</h3>
+<p><strong>Registers</strong></p>
+<blockquote>
+<p>Registers hold data for individual threads. Other threads cannot directly access these registers.</p>
+</blockquote>
+<p>Register 是 SM 内部用于存储线程私有数据的高速存储资源。线程通常将中间计算结果保存在寄存器中。</p>
+<p><strong>Shared Memory</strong></p>
+<blockquote>
+<p>Shared memory holds data that threads in the same block can use.</p>
+</blockquote>
+<p>Shared Memory 是 SM 内部的片上存储空间。同一个 Thread Block 的线程可以通过它共享数据。</p>
+<p>二者最重要的区别是：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>维度</th>
+<th>Registers</th>
+<th>Shared Memory</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>数据归属</td>
+<td>单个 Thread</td>
+<td>单个 Thread Block</td>
+</tr>
+<tr>
+<td>访问方式</td>
+<td>线程私有</td>
+<td>Block 内共享</td>
+</tr>
+<tr>
+<td>主要用途</td>
+<td>中间变量、累加值</td>
+<td>数据复用、线程间通信</td>
+</tr>
+<tr>
+<td>资源限制</td>
+<td>寄存器总量有限</td>
+<td>共享内存容量有限</td>
+</tr>
+</tbody>
+</table></div>
+<p>为什么它们比重复读取 HBM 有利？因为 HBM 位于 GPU 芯片外部，数据需要经过存储系统传输到计算单元；而 Registers 和 Shared Memory 位于 SM 片上，通常具有更低的访问延迟和更高的片上带宽。但需要注意，Global Memory 访问可能由缓存命中满足，并不代表每次都会访问 HBM。</p>
+<h3 id="zh-4-tensor-core-wgmma-张量核心与矩阵乘加指令">4. Tensor Core / WGMMA（张量核心与矩阵乘加指令）</h3>
+<p><strong>Tensor Core</strong></p>
+<blockquote>
+<p>A Tensor Core is a hardware unit that does matrix multiply-accumulate operations.</p>
+</blockquote>
+<p>Tensor Core 是 NVIDIA GPU 中专门执行矩阵乘加运算的硬件计算单元，它主要执行：</p>
+<div class="math-block">$$
+D=A B+C.
+$$</div>
+<p>与普通 CUDA Core 逐个执行标量乘加相比，Tensor Core 使用专门的矩阵计算数据通路，能够提供更高的矩阵运算吞吐量。</p>
+<p><strong>WGMMA — Warpgroup Matrix Multiply-Accumulate</strong></p>
+<blockquote>
+<p>WGMMA is an instruction family for Tensor Cores in NVIDIA Hopper GPUs. Four warps work together to issue a WGMMA operation.</p>
+</blockquote>
+<p>WGMMA 是 NVIDIA Hopper 架构引入的一组异步矩阵乘加指令。它的关键特点是：一个 Warpgroup 包含 4 个 Warp，即 128 个线程，这些线程协作发起矩阵乘加操作。</p>
+<p>因此：</p>
+<ul>
+<li>Tensor Core 是硬件；</li>
+<li>WGMMA 是指令；</li>
+<li>Warpgroup 是执行该指令的线程组。</li>
+</ul>
+<p>WGMMA 并不是 Tensor Core 的唯一指令接口；在其他 NVIDIA GPU 架构中，矩阵乘加也可以使用不同的指令机制。</p>
+<h3 id="zh-5-tma-tensor-memory-accelerator-张量内存加速器">5. TMA — Tensor Memory Accelerator（张量内存加速器）</h3>
+<blockquote>
+<p>TMA is a hardware unit that moves tensor data. On Hopper GPUs, TMA moves data between global memory and shared memory. The transfer can continue while threads do other work.</p>
+</blockquote>
+<p>TMA 是 NVIDIA Hopper 架构中的专用数据搬运硬件。它可以异步传输多维张量数据，例如在 Global Memory 和 Shared Memory 之间搬运矩阵 Tile。</p>
+<p>这里的“异步”是指：程序发起数据传输后，不必一直等待传输结束才能执行其他独立工作。例如：</p>
+<ul>
+<li>TMA 加载 Tile $k+1$</li>
+<li>WGMMA 计算 Tile $k$</li>
+</ul>
+<p>两个操作可以在适当的流水线调度和同步机制下重叠执行。TMA 负责搬运数据，WGMMA 负责计算矩阵乘积，两者不执行相同的任务；同时异步传输还需要正确的同步，程序必须确认数据已经到达，才能读取这些数据。</p>
+<h3 id="zh-6-pipeline-occupancy-流水线与占用率">6. Pipeline / Occupancy（流水线与占用率）</h3>
+<p>这两个概念也必须分别定义。</p>
+<p><strong>Pipeline</strong></p>
+<blockquote>
+<p>A pipeline divides work into stages. Different stages can process different data at the same time.</p>
+</blockquote>
+<p>Pipeline 是将一个计算任务划分为多个阶段，并允许不同阶段在同一时间处理不同数据的执行方式。在 GEMM 中，常见的阶段包含数据加载、矩阵计算和结果写回。通过流水线，Kernel 可以在计算当前 Tile 时提前加载下一块数据，从而减少计算单元因等待数据而空闲的时间。</p>
+<p><strong>Occupancy</strong></p>
+<blockquote>
+<p>Occupancy is the number of active warps on an SM divided by its maximum number of active warps.</p>
+</blockquote>
+<p>Occupancy 是 SM 中活跃 Warp 数量与该 SM 支持的最大活跃 Warp 数量之比：</p>
+<div class="math-block">$$
+\mathrm{Occupancy} = \frac{\text{Active Warps}}{\text{Maximum Active Warps}}.
+$$</div>
+<p>例如，假设某个 SM 最多支持 64 个 Warp，同时驻留 16 个 Warp，则理论 Occupancy 为：</p>
+<div class="math-block">$$
+\frac{16}{64}=25\%.
+$$</div>
+<p>Occupancy 与执行单元利用率不是同一个指标。更高的 Occupancy 通常有助于隐藏访存延迟，但不一定意味着更高的实际吞吐量，因为增加并发 Warp 也需要更多 Registers 和 Shared Memory。</p>
+<h3 id="zh-7-将六组概念放在同一个系统里">7. 将六组概念放在同一个系统里</h3>
+<p>前面这些术语实际上描述了 GPU Kernel 的几个不同方面：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>类别</th>
+<th>概念</th>
+<th>核心意义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>执行组织</td>
+<td>SM</td>
+<td>在哪里执行</td>
+</tr>
+<tr>
+<td>执行组织</td>
+<td>Thread Block / Warp</td>
+<td>哪些线程协作执行</td>
+</tr>
+<tr>
+<td>数据存储</td>
+<td>Registers / Shared Memory</td>
+<td>数据保存在哪里</td>
+</tr>
+<tr>
+<td>计算</td>
+<td>Tensor Core / WGMMA</td>
+<td>如何执行矩阵乘加</td>
+</tr>
+<tr>
+<td>数据传输</td>
+<td>TMA</td>
+<td>如何搬运矩阵数据</td>
+</tr>
+<tr>
+<td>性能组织</td>
+<td>Pipeline / Occupancy</td>
+<td>如何组织并发与隐藏延迟</td>
+</tr>
+</tbody>
+</table></div>
+<p>理解 DeepGEMM 时，可以始终沿着下面这条逻辑：</p>
+<div class="math-block">$$
+\text{Block/Warp 调度} \longrightarrow \text{TMA 数据加载} \longrightarrow \text{Shared Memory} \longrightarrow \text{WGMMA 计算} \longrightarrow \text{输出写回}
+$$</div>
+<p>Pipeline 协调上述阶段的重叠执行，Occupancy 衡量 SM 中驻留 Warp 的程度。这六组概念不是六项独立的优化技巧，它们共同描述了一个 GPU Kernel 如何组织线程、存储数据、执行运算以及利用硬件资源。</p>
+<p>在下一步学习 DeepGEMM 源码之前，建议先把 Thread Block 与 Warp、Shared Memory 与 Registers、Tensor Core 与 WGMMA 这三组区别完全弄清楚，它们是理解后面 TMA 和 Pipeline 的基础。</p>
+<h2 id="zh-第二部分-gpu-硬件常数速查表-h100">第二部分：GPU 硬件常数速查表（H100）</h2>
+<p>对于学习 CUDA 和 DeepGEMM，建议专门建立一份 <strong>GPU Hardware Constants Cheat Sheet（GPU 硬件常数速查表）</strong>，就像刚学 C/C++ 时记忆 <code>int = 4 Bytes</code>、<code>float = 4 Bytes</code> 一样。但要区分三种数字：</p>
+<ul>
+<li><strong>固定值</strong>：由 NVIDIA CUDA 架构或特定指令规定；</li>
+<li><strong>硬件上限</strong>：由具体 GPU 架构决定，例如 H100；</li>
+<li><strong>可调参数</strong>：由 Kernel 程序员选择，不是硬件常数。</li>
+</ul>
+<p>以下以 NVIDIA CUDA 为基础，涉及具体硬件容量时统一使用 <strong>H100（Hopper，Compute Capability 9.0）</strong> 作为参考，数据依据 NVIDIA 官方编程指南与 Hopper Tuning Guide。</p>
+<h3 id="zh-1-数据类型与存储单位">1. 数据类型与存储单位</h3>
+<p>这部分最接近传统编程语言里的 <code>sizeof</code> 表：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>数据类型</th>
+<th>位数</th>
+<th>存储大小</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>int8</code> / <code>char</code></td>
+<td>8 bits</td>
+<td>1 Byte</td>
+</tr>
+<tr>
+<td><code>int16</code></td>
+<td>16 bits</td>
+<td>2 Bytes</td>
+</tr>
+<tr>
+<td><code>int32</code> / <code>int</code></td>
+<td>32 bits</td>
+<td>4 Bytes</td>
+</tr>
+<tr>
+<td><code>int64</code></td>
+<td>64 bits</td>
+<td>8 Bytes</td>
+</tr>
+<tr>
+<td><code>FP4</code></td>
+<td>4 bits</td>
+<td>0.5 Byte/元素（打包存储）</td>
+</tr>
+<tr>
+<td><code>FP8</code></td>
+<td>8 bits</td>
+<td>1 Byte</td>
+</tr>
+<tr>
+<td><code>FP16</code> / <code>half</code></td>
+<td>16 bits</td>
+<td>2 Bytes</td>
+</tr>
+<tr>
+<td><code>BF16</code></td>
+<td>16 bits</td>
+<td>2 Bytes</td>
+</tr>
+<tr>
+<td><code>FP32</code> / <code>float</code></td>
+<td>32 bits</td>
+<td>4 Bytes</td>
+</tr>
+<tr>
+<td><code>FP64</code> / <code>double</code></td>
+<td>64 bits</td>
+<td>8 Bytes</td>
+</tr>
+</tbody>
+</table></div>
+<p>基本换算：</p>
+<div class="math-block">$$
+1\ \text{Byte}=8\ \text{bits}, \qquad 1\ \text{KiB}=1024\ \text{Bytes}, \qquad 1\ \text{MiB}=1024\ \text{KiB}.
+$$</div>
+<p>注意，<code>int = 4 Bytes</code> 是常见 CUDA 环境下的情况，不是 C 语言在所有平台上的绝对规定。FP4 的半字节是平均打包存储大小，另外可能需要额外存储 Scaling Factors。TF32 通常以 FP32 的 4 字节存储表示为输入，并不是一个独立的 19-bit 内存数据类型。</p>
+<h3 id="zh-2-gpu-线程组织常数">2. GPU 线程组织常数</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>概念</th>
+<th>数值</th>
+<th>性质</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1 Warp</td>
+<td>32 Threads</td>
+<td>CUDA 固定</td>
+</tr>
+<tr>
+<td>1 Warpgroup（Hopper WGMMA）</td>
+<td>4 Warps</td>
+<td>指令规定</td>
+</tr>
+<tr>
+<td>1 Warpgroup</td>
+<td>128 Threads</td>
+<td>指令规定</td>
+</tr>
+<tr>
+<td>1 Thread Block</td>
+<td>1–1024 Threads</td>
+<td>程序可选，受硬件限制</td>
+</tr>
+<tr>
+<td>常见 Block Size</td>
+<td>128 / 256 Threads</td>
+<td>工程选择</td>
+</tr>
+<tr>
+<td>128-Thread Block</td>
+<td>4 Warps</td>
+<td>计算得到</td>
+</tr>
+<tr>
+<td>256-Thread Block</td>
+<td>8 Warps</td>
+<td>计算得到</td>
+</tr>
+<tr>
+<td>一个 Block 的最大线程数（H100）</td>
+<td>1024</td>
+<td>硬件上限</td>
+</tr>
+</tbody>
+</table></div>
+<p>核心换算：</p>
+<div class="math-block">$$
+1\ \text{Warpgroup} = 4\ \text{Warps} = 128\ \text{Threads}, \qquad N_{\mathrm{Warps}} = \left\lceil\frac{N_{\mathrm{Threads}}}{32}\right\rceil.
+$$</div>
+<p>需要记住一个区别：Warp 的大小固定，但 Block 的大小由你选择；Hopper 的 128-thread Warpgroup 也不意味着每个 CUDA Block 必须包含 128 个线程。</p>
+<h3 id="zh-3-h100-sm-的硬件资源常数">3. H100 SM 的硬件资源常数</h3>
+<p>这一组数字直接约束 Kernel 能使用多少寄存器、共享内存和并发线程：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>硬件资源</th>
+<th>H100 数值</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>最大驻留 Threads / SM</td>
+<td>2048</td>
+</tr>
+<tr>
+<td>最大驻留 Warps / SM</td>
+<td>64</td>
+</tr>
+<tr>
+<td>最大驻留 Blocks / SM</td>
+<td>32</td>
+</tr>
+<tr>
+<td>最大 Registers / Thread</td>
+<td>255</td>
+</tr>
+<tr>
+<td>Registers / SM</td>
+<td>65,536 个 32-bit 寄存器</td>
+</tr>
+<tr>
+<td>Register File 容量 / SM</td>
+<td>256 KiB</td>
+</tr>
+<tr>
+<td>最大 Shared Memory / SM</td>
+<td>228 KiB</td>
+</tr>
+<tr>
+<td>最大 Shared Memory / Block</td>
+<td>227 KiB</td>
+</tr>
+</tbody>
+</table></div>
+<p>需要注意，这里给出的是各项独立上限，并不意味着它们可以同时达到。例如在 H100 上：</p>
+<div class="math-block">$$
+64\ \text{Warps}\times 32\ \text{Threads} = 2048\ \text{Threads},
+$$</div>
+<p>线程和 Warp 的最大驻留数量是一致的。但如果一个 Kernel 使用了大量 Registers 或 Shared Memory，即使线程总数尚未达到 2048，也可能无法让更多 Block 驻留在同一个 SM 上。另外，H100 的 Shared Memory 容量可配置，228 KiB 是最大容量而非默认容量。</p>
+<h3 id="zh-4-shared-memory-访存和-tma-常数">4. Shared Memory、访存和 TMA 常数</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>概念</th>
+<th>数值</th>
+<th>适用范围</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Shared Memory Banks</td>
+<td>32 Banks</td>
+<td>H100</td>
+</tr>
+<tr>
+<td>常规 Bank 字宽</td>
+<td>4 Bytes（32 bits）</td>
+<td>H100</td>
+</tr>
+<tr>
+<td>一个 Warp 连续读取 32 个 FP32</td>
+<td>128 Bytes 数据</td>
+<td>计算得到</td>
+</tr>
+<tr>
+<td>一维 TMA Bulk Copy 地址对齐</td>
+<td>16 Bytes</td>
+<td>Hopper 对应指令</td>
+</tr>
+<tr>
+<td>一维 TMA Bulk Copy 传输大小</td>
+<td>16 Bytes 的整数倍</td>
+<td>Hopper 对应指令</td>
+</tr>
+<tr>
+<td>Hopper TMA 张量维度</td>
+<td>1D–5D</td>
+<td>硬件能力</td>
+</tr>
+</tbody>
+</table></div>
+<p>注意，TMA 的 16 字节对齐规则对应上述一维 Bulk Copy 操作，其他多维 TMA 操作有各自的布局和对齐约束，不能把 16 字节当作所有 TMA 操作的统一要求。其中最重要的是：</p>
+<div class="math-block">$$
+32\ \text{Banks}\times 4\ \text{Bytes}=128\ \text{Bytes},
+$$</div>
+<p>它说明 32 个 Bank 各提供一个 32-bit 数据字时合计是 128 Bytes，有助于理解为何连续访存有利，但不意味着每条 Shared Memory 指令的吞吐量必定等于 128 Bytes。</p>
+<h3 id="zh-5-deepgemm-中常见的可调数字">5. DeepGEMM 中常见的可调数字</h3>
+<p>下面这些看起来像 Magic Numbers，但并不是固定硬件常数：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>参数</th>
+<th>示例值</th>
+<th>含义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>BLOCK_M</code></td>
+<td>64、128</td>
+<td>输出 Tile 的行数</td>
+</tr>
+<tr>
+<td><code>BLOCK_N</code></td>
+<td>64、128、256</td>
+<td>输出 Tile 的列数</td>
+</tr>
+<tr>
+<td><code>BLOCK_K</code></td>
+<td>32、64、128</td>
+<td>$K$ 维度的分块大小</td>
+</tr>
+<tr>
+<td><code>num_stages</code></td>
+<td>2、3、4、5</td>
+<td>Pipeline 阶段数量</td>
+</tr>
+<tr>
+<td><code>num_warps</code></td>
+<td>4、8</td>
+<td>部分 Kernel 的 Warp 配置</td>
+</tr>
+<tr>
+<td><code>num_sms</code></td>
+<td>视 GPU 而定</td>
+<td>参与执行的 SM 数量配置</td>
+</tr>
+</tbody>
+</table></div>
+<p>例如，一个 GEMM Kernel 使用 $(B_M,B_N,B_K)=(64,128,32)$，意味着它把计算组织成 $64\times 128$ 的输出分块，每轮沿 $K$ 维度处理 32 个元素。但这个 Tile 不代表 Block 必须包含 $64\times 128$ 个线程：一个线程通常会参与多个输出元素的计算，Tensor Core 也会以自己的指令粒度完成矩阵乘加。</p>
+<h3 id="zh-6-用这些数字做一次实际计算">6. 用这些数字做一次实际计算</h3>
+<p>假设 H100 上有一个 Kernel：每个 Block 使用 128 Threads，每个 Thread 使用 64 个 32-bit Registers（暂时忽略其他资源限制和寄存器分配粒度）。那么每个 Block 需要：</p>
+<div class="math-block">$$
+128\times 64=8192\ \text{Registers}.
+$$</div>
+<p>H100 每个 SM 有 65,536 个 Registers，因此仅从寄存器容量考虑：</p>
+<div class="math-block">$$
+\left\lfloor\frac{65536}{8192}\right\rfloor = 8\ \text{Blocks}, \qquad 8\times 128=1024\ \text{Threads}.
+$$</div>
+<p>因此，寄存器约束下的理论 Occupancy 为：</p>
+<div class="math-block">$$
+\frac{1024}{2048}=50\%.
+$$</div>
+<p>实际 Occupancy 还要考虑 Shared Memory、Block 限制、寄存器分配粒度等因素。这个例子解释了为什么 GPU 编程需要记忆硬件常数：它们可以直接用于计算一个 Kernel 的资源占用，而不仅仅是方便阅读源码。</p>
+<h3 id="zh-7-如何查询自己-gpu-的具体数值">7. 如何查询自己 GPU 的具体数值？</h3>
+<p>不必死记所有 GPU 的硬件规格，CUDA 和 PyTorch 可以查询很多实际设备参数：</p>
+<pre><code class="language-python">import torch
+
+p = torch.cuda.get_device_properties(0)
+print(&quot;GPU:&quot;, p.name)
+print(&quot;Compute Capability:&quot;, p.major, p.minor)
+print(&quot;SM count:&quot;, p.multi_processor_count)
+
+for key in [
+    &quot;warp_size&quot;,
+    &quot;max_threads_per_block&quot;,
+    &quot;max_threads_per_multi_processor&quot;,
+    &quot;regs_per_multiprocessor&quot;,
+    &quot;shared_memory_per_block&quot;,
+    &quot;shared_memory_per_multiprocessor&quot;,
+]:
+    print(key, getattr(p, key, &quot;Not exposed&quot;))
+</code></pre>
+<p>如果部分字段没有被当前 PyTorch 版本暴露，可以使用 CUDA Runtime API 的 <code>cudaGetDeviceProperties</code> 查询。</p>
+<h3 id="zh-8-建议优先记住的-10-个数字">8. 建议优先记住的 10 个数字</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>编号</th>
+<th>项目</th>
+<th>数值</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>01</td>
+<td>1 Byte</td>
+<td>8 bits</td>
+</tr>
+<tr>
+<td>02</td>
+<td>1 FP32 / int32</td>
+<td>4 Bytes</td>
+</tr>
+<tr>
+<td>03</td>
+<td>1 BF16 / FP16</td>
+<td>2 Bytes</td>
+</tr>
+<tr>
+<td>04</td>
+<td>1 FP8</td>
+<td>1 Byte</td>
+</tr>
+<tr>
+<td>05</td>
+<td>1 Warp</td>
+<td>32 Threads</td>
+</tr>
+<tr>
+<td>06</td>
+<td>1 Hopper Warpgroup</td>
+<td>4 Warps = 128 Threads</td>
+</tr>
+<tr>
+<td>07</td>
+<td>H100 最大 Threads / Block</td>
+<td>1024</td>
+</tr>
+<tr>
+<td>08</td>
+<td>H100 最大 Warps / SM</td>
+<td>64</td>
+</tr>
+<tr>
+<td>09</td>
+<td>H100 Registers / SM</td>
+<td>65,536 个 32-bit Registers</td>
+</tr>
+<tr>
+<td>10</td>
+<td>H100 最大 Shared Memory / SM</td>
+<td>228 KiB</td>
+</tr>
+</tbody>
+</table></div>
+<p>其中，前六项属于入门需要立即熟悉的存储和执行单位；后四项是 H100 的特定硬件上限。</p>
+<p>建议 DeepGEMM 学习笔记以后固定包含三张基础表：数据类型大小、线程组织常数、目标 GPU 硬件资源上限。接触一款新 GPU 时，只需重新核对第三张表，以及任何架构特定的指令规则。这样，后续分析 <code>BLOCK_M</code>、<code>num_stages</code> 或寄存器瓶颈时，就有了明确的量化基础。</p>
+
+      </div>
+
+      <nav class="article-nav" aria-label="Post navigation">
+        <a href="../" data-lang-link data-en="← All posts" data-zh="← 返回全部文章">← All posts</a>
+        <div class="article-pager"><a href="../2026-10-25-on-research-taste/" data-lang-link data-en="← Newer: [Curated Reading] On Research Taste" data-zh="← 较新：【摘录】浅谈科研审美">← Newer: [Curated Reading] On Research Taste</a><a href="../2026-09-15-scale-invariant-networks/" data-lang-link data-en="Older: Scale-Invariant Networks: Why Gradients Are Orthogonal to Weights →" data-zh="较早：尺度不变网络：为什么梯度与权重正交 →">Older: Scale-Invariant Networks: Why Gradients Are Orthogonal to Weights →</a></div>
+      </nav>
+    </article>
+  </main>
+
+  <footer class="footer">
+    <span data-en="Da Chang · Shenzhen Institute of Advanced Technology, Chinese Academy of Sciences" data-zh="昌达 · 中国科学院深圳先进技术研究院">Da Chang · Shenzhen Institute of Advanced Technology, Chinese Academy of Sciences</span>
+    <a href="../../" data-lang-link data-en="← Academic Homepage" data-zh="← 返回个人主页">← Academic Homepage</a>
+  </footer>
+
+<script src="../assets/blog.js"></script>
+</body>
+</html>

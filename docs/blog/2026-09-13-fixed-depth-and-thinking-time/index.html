@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Why Is a Model&#x27;s Thinking Time Limited by Fixed Depth? — Da Chang</title>
+<meta name="description" content="Examining why fixed Transformer depth caps per-token sequential compute, and how Chain-of-Thought turns next-token prediction itself into iterative computation over externalized token state." />
+<link rel="canonical" href="https://maechd.github.io/blog/2026-09-13-fixed-depth-and-thinking-time/" />
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23FAF9F5'/%3E%3Crect x='2' y='2' width='60' height='60' rx='10' fill='none' stroke='%23215963' stroke-opacity='0.28' stroke-width='2'/%3E%3Ctext x='32' y='44' text-anchor='middle' font-family='Georgia,serif' font-size='36' font-weight='600' fill='%23215963'%3ED%3C/text%3E%3C/svg%3E" />
+<script>
+  if (new URLSearchParams(window.location.search).get("lang") === "zh") {
+    document.documentElement.classList.add("lang-pending");
+  }
+</script>
+<noscript><style>html.lang-pending body { visibility: visible !important; }</style></noscript>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.21/dist/katex.min.css" crossorigin="anonymous" />
+<link rel="stylesheet" href="../assets/blog.css" />
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.21/dist/katex.min.js" crossorigin="anonymous"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.21/dist/contrib/auto-render.min.js" crossorigin="anonymous"></script>
+</head>
+<body data-page-type="post" data-blog-base="../" data-home-href="../../" data-title-en="Why Is a Model&#x27;s Thinking Time Limited by Fixed Depth? — Da Chang" data-title-zh="为什么说模型的思考时间会被固定层数限制？ — 昌达 (Da Chang)">
+
+  <aside>
+    <div class="aside-inner">
+      <a class="author-card" href="../../" data-lang-link>
+        <div class="author-avatar">
+          <img src="../../img/me_v2.jpg" alt="Da Chang" />
+        </div>
+        <div class="author-name" data-en="Da Chang<small>昌达</small>" data-zh="昌 达<small>Da Chang</small>">Da Chang<small>昌达</small></div>
+      </a>
+
+      <div class="sidebar-section desktop-only">
+        <h2 class="sidebar-title" data-en="On this page" data-zh="本页目录">On this page</h2>
+        <div class="toc-list lang-pane desktop-toc" data-lang="en"><a href="#en-1-fixed-layers-mean-fixed-per-token-compute-depth">1. Fixed Layers Mean Fixed Per-Token Compute Depth</a>
+<a href="#en-2-why-can-t-attention-solve-this-completely">2. Why Can&#x27;t Attention Solve This Completely?</a>
+<a href="#en-3-how-does-cot-quot-work-around-quot-this-limit">3. How Does CoT &amp;quot;Work Around&amp;quot; This Limit?</a>
+<a href="#en-4-what-cot-really-does-turning-tokens-into-computational-state">4. What CoT Really Does: Turning Tokens into Computational State</a>
+<a href="#en-5-isn-t-direct-answering-also-next-token-prediction">5. Isn&#x27;t Direct Answering Also Next-Token Prediction?</a>
+<a href="#en-6-cot-is-not-equivalent-to-making-the-transformer-deeper">6. CoT Is Not Equivalent to Making the Transformer Deeper</a>
+<a href="#en-7-what-about-hidden-reasoning">7. What About Hidden Reasoning?</a>
+<a href="#en-8-takeaway">8. Takeaway</a></div>
+        <div class="toc-list lang-pane desktop-toc" data-lang="zh" hidden><a href="#zh-1-固定层数意味着固定的单步计算深度">1. 固定层数意味着固定的单步计算深度</a>
+<a href="#zh-2-为什么-attention-不能完全解决这个问题">2. 为什么 Attention 不能完全解决这个问题？</a>
+<a href="#zh-3-cot-是怎么-绕过-这个限制的">3. CoT 是怎么“绕过”这个限制的？</a>
+<a href="#zh-4-cot-的真正作用-把-token-变成计算状态">4. CoT 的真正作用：把 Token 变成计算状态</a>
+<a href="#zh-5-但-直接回答-不也是-next-token-prediction-吗">5. 但“直接回答”不也是 Next-Token Prediction 吗？</a>
+<a href="#zh-6-cot-并不等价于把-transformer-变成更深的网络">6. CoT 并不等价于把 Transformer 变成更深的网络</a>
+<a href="#zh-7-hidden-reasoning-又是什么">7. Hidden Reasoning 又是什么？</a>
+<a href="#zh-8-最终理解">8. 最终理解</a></div>
+      </div>
+    </div>
+  </aside>
+
+  <main>
+    <nav class="top-nav" aria-label="Blog navigation">
+      <a href="../../" data-lang-link data-en="Home" data-zh="主页">Home</a>
+      <a href="../" data-lang-link data-en="Blog" data-zh="博客">Blog</a>
+      <button type="button" class="search-trigger" id="searchTrigger" aria-expanded="false" aria-controls="searchPanel" data-en="Search" data-zh="搜索">Search</button>
+      <div class="lang-switch" id="langSwitch" role="group" aria-label="Language">
+        <button type="button" data-set-lang="en" aria-pressed="true">EN</button>
+        <button type="button" data-set-lang="zh" aria-pressed="false">中文</button>
+      </div>
+    </nav>
+
+    <div class="search-panel" id="searchPanel" hidden>
+      <div class="search-input-wrap">
+        <input type="search" class="search-input" id="searchInput" autocomplete="off" placeholder="Search posts by title, topic, or keywords…" aria-label="Search blog posts" />
+      </div>
+      <p class="search-empty" id="searchEmpty" hidden></p>
+      <ul class="search-results" id="searchResults"></ul>
+    </div>
+
+    <article class="article-wrap">
+      <div class="byline">
+        <a class="byline-cat" href="../#architecture" data-lang-link data-en="Architecture &amp; Inference" data-zh="架构与推理">Architecture &amp; Inference</a>
+        <span aria-hidden="true">·</span>
+        <time datetime="2026-09-13">2026-09-13</time>
+        <span aria-hidden="true">·</span>
+        <span data-en="4 min read" data-zh="约 4 分钟阅读">4 min read</span>
+      </div>
+
+      <h1 class="article-title" data-en="Why Is a Model&#x27;s Thinking Time Limited by Fixed Depth?" data-zh="为什么说模型的思考时间会被固定层数限制？">Why Is a Model&#x27;s Thinking Time Limited by Fixed Depth?</h1>
+
+      <details class="mobile-toc">
+        <summary data-en="On this page" data-zh="本页目录">On this page</summary>
+        <div class="toc-list lang-pane mobile-toc-list" data-lang="en"><a href="#en-1-fixed-layers-mean-fixed-per-token-compute-depth">1. Fixed Layers Mean Fixed Per-Token Compute Depth</a>
+<a href="#en-2-why-can-t-attention-solve-this-completely">2. Why Can&#x27;t Attention Solve This Completely?</a>
+<a href="#en-3-how-does-cot-quot-work-around-quot-this-limit">3. How Does CoT &amp;quot;Work Around&amp;quot; This Limit?</a>
+<a href="#en-4-what-cot-really-does-turning-tokens-into-computational-state">4. What CoT Really Does: Turning Tokens into Computational State</a>
+<a href="#en-5-isn-t-direct-answering-also-next-token-prediction">5. Isn&#x27;t Direct Answering Also Next-Token Prediction?</a>
+<a href="#en-6-cot-is-not-equivalent-to-making-the-transformer-deeper">6. CoT Is Not Equivalent to Making the Transformer Deeper</a>
+<a href="#en-7-what-about-hidden-reasoning">7. What About Hidden Reasoning?</a>
+<a href="#en-8-takeaway">8. Takeaway</a></div>
+        <div class="toc-list lang-pane mobile-toc-list" data-lang="zh" hidden><a href="#zh-1-固定层数意味着固定的单步计算深度">1. 固定层数意味着固定的单步计算深度</a>
+<a href="#zh-2-为什么-attention-不能完全解决这个问题">2. 为什么 Attention 不能完全解决这个问题？</a>
+<a href="#zh-3-cot-是怎么-绕过-这个限制的">3. CoT 是怎么“绕过”这个限制的？</a>
+<a href="#zh-4-cot-的真正作用-把-token-变成计算状态">4. CoT 的真正作用：把 Token 变成计算状态</a>
+<a href="#zh-5-但-直接回答-不也是-next-token-prediction-吗">5. 但“直接回答”不也是 Next-Token Prediction 吗？</a>
+<a href="#zh-6-cot-并不等价于把-transformer-变成更深的网络">6. CoT 并不等价于把 Transformer 变成更深的网络</a>
+<a href="#zh-7-hidden-reasoning-又是什么">7. Hidden Reasoning 又是什么？</a>
+<a href="#zh-8-最终理解">8. 最终理解</a></div>
+      </details>
+
+      <div class="prose lang-pane" data-lang="en">
+<p>A common claim about Transformers is:</p>
+<blockquote>
+<p>A Transformer's &quot;thinking time&quot; is limited by its fixed number of layers.</p>
+</blockquote>
+<p>Here, &quot;thinking time&quot; does not mean wall-clock seconds—it means <strong>how many rounds of sequential computation a model can perform before emitting an output.</strong></p>
+<h2 id="en-1-fixed-layers-mean-fixed-per-token-compute-depth">1. Fixed Layers Mean Fixed Per-Token Compute Depth</h2>
+<p>Suppose a Transformer has $L$ layers. To generate the next token, it runs through:</p>
+<div class="math-block">$$
+h^{(0)} \rightarrow h^{(1)} \rightarrow \cdots \rightarrow h^{(L)} \rightarrow p(x_{t+1}).
+$$</div>
+<p>Whether the problem is trivial or deeply complex, before each next-token prediction the model undergoes the exact same fixed $L$ transformations.</p>
+<p>Take a 100-layer Transformer:</p>
+<ul>
+<li>Answering <code>1 + 1</code></li>
+<li>Solving a difficult math problem</li>
+</ul>
+<p>Before emitting the next token, the network depth is still 100 layers in both cases. It cannot pause on a hard problem and decide: &quot;Let me run another 500 layers to think a bit longer.&quot;</p>
+<p>Therefore:</p>
+<div class="math-block">$$
+\text{fixed network depth} \;\Longrightarrow\; \text{fixed internal compute depth per token}.
+$$</div>
+<p>What is constrained here is <strong>sequential computation depth</strong>, not total FLOPs.</p>
+<h2 id="en-2-why-can-t-attention-solve-this-completely">2. Why Can't Attention Solve This Completely?</h2>
+<p>Attention is powerful because it lets one token read information from many other tokens within a single layer—it excels at <strong>information routing</strong>.</p>
+<p>Yet some problems inherently require sequential state transitions:</p>
+<div class="math-block">$$
+s_0 \rightarrow s_1 \rightarrow s_2 \rightarrow \cdots \rightarrow s_T,
+$$</div>
+<p>for example:</p>
+<div class="math-block">$$
+s_{t+1}=f(s_t).
+$$</div>
+<p>If step $t+1$ depends on the result of step $t$, those steps cannot simply be parallelized away. This mirrors the fundamental distinction in parallel algorithms:</p>
+<div class="math-block">$$
+\text{Work} \neq \text{Depth}.
+$$</div>
+<p>Increasing width increases how much work can happen simultaneously, but it cannot automatically eliminate sequential dependencies intrinsic to the problem.</p>
+<h2 id="en-3-how-does-cot-quot-work-around-quot-this-limit">3. How Does CoT &quot;Work Around&quot; This Limit?</h2>
+<p>The crucial point is:</p>
+<blockquote>
+<p>Chain-of-Thought (CoT) does not change next-token prediction.</p>
+</blockquote>
+<p>The model still computes:</p>
+<div class="math-block">$$
+p(x_{t+1}\mid x_{\le t}).
+$$</div>
+<p>What actually changes is that <strong>instead of committing to the final answer right away, the model first generates intermediate computational states.</strong></p>
+<p>Consider multiplying:</p>
+<div class="math-block">$$
+123\times 47
+$$</div>
+<p>Answering directly looks like:</p>
+<div class="math-block">$$
+\text{Question} \xrightarrow{L\text{ layers}} 5781.
+$$</div>
+<p>The model must commit to the final answer very early. With CoT, it can first generate:</p>
+<div class="math-block">$$
+123\times 40=4920,
+$$</div>
+<p>which enters the context. On the next forward pass, the model reads it back and computes:</p>
+<div class="math-block">$$
+123\times 7=861,
+$$</div>
+<p>and in the following round:</p>
+<div class="math-block">$$
+4920+861=5781.
+$$</div>
+<p>Thus:</p>
+<div class="math-block">$$
+\text{Question} \rightarrow s_1 \rightarrow s_2 \rightarrow s_3 \rightarrow \text{Answer}.
+$$</div>
+<p>With every intermediate token generated, the model gains another $L$-layer forward pass. CoT essentially exploits:</p>
+<div class="math-block">$$
+\text{autoregressive generation} = \text{recurrent computation}.
+$$</div>
+<h2 id="en-4-what-cot-really-does-turning-tokens-into-computational-state">4. What CoT Really Does: Turning Tokens into Computational State</h2>
+<p>In ordinary text generation, tokens primarily serve as <strong>communication</strong>; in CoT, tokens also serve as <strong>computational state</strong>.</p>
+<p>For example:</p>
+<pre><code class="language-text">123 × 40 = 4920
+123 × 7 = 861
+4920 + 861 = 5781
+</code></pre>
+<p>These tokens are not merely &quot;explanations written for a human reader&quot;—they are intermediate states that the model itself reads on subsequent forward passes.</p>
+<p>CoT can therefore be viewed as:</p>
+<blockquote>
+<p><strong>CoT = next-token prediction used as iterative computation.</strong></p>
+</blockquote>
+<p>Each generated token acts like one computational clock cycle:</p>
+<div class="math-block">$$
+\text{context}_t \xrightarrow{L\text{ layers}} x_t,
+$$</div>
+<p>followed by:</p>
+<div class="math-block">$$
+\text{context}_{t+1} = [\text{context}_t,x_t],
+$$</div>
+<p>entering the next cycle.</p>
+<h2 id="en-5-isn-t-direct-answering-also-next-token-prediction">5. Isn't Direct Answering Also Next-Token Prediction?</h2>
+<p>Yes—and that is an important nuance.</p>
+<p>Under the hood, both direct answering and CoT are completely identical: <strong>next-token prediction</strong>. The difference is not how the model is invoked, but <strong>how many tokens are spent storing and advancing intermediate computation before the final answer is committed.</strong></p>
+<p>Direct answer:</p>
+<div class="math-block">$$
+Q \rightarrow A
+$$</div>
+<p>CoT:</p>
+<div class="math-block">$$
+Q \rightarrow s_1 \rightarrow s_2 \rightarrow \cdots \rightarrow s_T \rightarrow A.
+$$</div>
+<p>So one should not loosely say:</p>
+<div class="math-block">$$
+\text{Direct}=L,\qquad \text{CoT}=LT,
+$$</div>
+<p>since a direct answer can itself span multiple tokens. A sharper statement is: <strong>CoT expands the sequential computation available before the final decision is made.</strong></p>
+<h2 id="en-6-cot-is-not-equivalent-to-making-the-transformer-deeper">6. CoT Is Not Equivalent to Making the Transformer Deeper</h2>
+<p>If an $L$-layer model generates $T$ reasoning tokens, it roughly gains $O(LT)$-level opportunities for sequential computation.</p>
+<p>However, this is not strictly equivalent to an $LT$-layer Transformer. A genuinely deep network passes continuous hidden states all the way through:</p>
+<div class="math-block">$$
+h_0\rightarrow h_1\rightarrow\cdots\rightarrow h_{LT}.
+$$</div>
+<p>CoT instead alternates through discrete symbols:</p>
+<div class="math-block">$$
+h \rightarrow \text{token} \rightarrow h' \rightarrow \text{token} \rightarrow h'',
+$$</div>
+<p>introducing the information bottleneck:</p>
+<div class="math-block">$$
+\text{hidden state} \longrightarrow \text{discrete token}
+$$</div>
+<p>A more accurate description of CoT is therefore:</p>
+<blockquote>
+<p>Wrapping an autoregressive recurrent loop around a fixed-depth Transformer.</p>
+</blockquote>
+<h2 id="en-7-what-about-hidden-reasoning">7. What About Hidden Reasoning?</h2>
+<p>Early CoT displayed the entire reasoning chain directly:</p>
+<pre><code class="language-text">Let's think step by step...
+...
+Therefore, the answer is ...
+</code></pre>
+<p>making all intermediate steps visible to the user. Modern reasoning systems often separate:</p>
+<div class="math-block">$$
+\text{reasoning} \quad\text{and}\quad \text{final answer}.
+$$</div>
+<p>Conceptually, this resembles:</p>
+<pre><code class="language-text">&lt;think&gt;
+intermediate reasoning
+&lt;/think&gt;
+
+&lt;answer&gt;
+final answer
+&lt;/answer&gt;
+</code></pre>
+<p>or separating them into distinct system output channels. The mechanism is not the tags themselves, but rather that <strong>reasoning tokens first act as computational state, and final tokens are generated conditioned on them.</strong></p>
+<p>This allows patterns such as:</p>
+<div class="math-block">$$
+\text{internal reasoning}=5000\text{ tokens}, \qquad \text{visible answer}=100\text{ tokens}.
+$$</div>
+<h2 id="en-8-takeaway">8. Takeaway</h2>
+<p>The fundamental limitation of a conventional fixed-depth Transformer is <strong>a fixed internal compute depth before each token output</strong>. CoT does not remove that per-token depth limit; instead, it bridges:</p>
+<div class="math-block">$$
+\text{fixed per-token depth} \longrightarrow \text{variable cross-token computation time}.
+$$</div>
+<p>So <strong>Depth $\times$ Autoregressive Time</strong> jointly determines how much sequential computation the model can perform.</p>
+<p>The single sentence worth remembering is:</p>
+<blockquote>
+<p><strong>CoT does not change next-token prediction; it turns next-token prediction itself into an iterative computation process—turning tokens into computational state.</strong></p>
+</blockquote>
+<p>That is why the essence of test-time reasoning is not simply &quot;generating more words,&quot; but <strong>allowing the model to execute more effective sequential computation before committing to the final answer.</strong></p>
+
+      </div>
+
+      <div class="prose lang-pane" data-lang="zh" hidden>
+<p>一个常见说法是：</p>
+<blockquote>
+<p>Transformer 的“思考时间”会受到固定层数的限制。</p>
+</blockquote>
+<p>这里的“思考时间”并不是现实中的秒数，而是：<strong>一次输出之前，模型能够进行多少轮串行计算。</strong></p>
+<h2 id="zh-1-固定层数意味着固定的单步计算深度">1. 固定层数意味着固定的单步计算深度</h2>
+<p>假设一个 Transformer 有 $L$ 层。</p>
+<p>在生成下一个 token 时，它经历：</p>
+<div class="math-block">$$
+h^{(0)} \rightarrow h^{(1)} \rightarrow \cdots \rightarrow h^{(L)} \rightarrow p(x_{t+1}).
+$$</div>
+<p>因此无论问题简单还是困难，在一次 next-token prediction 之前，模型都只能经过固定的 $L$ 轮 transformation。</p>
+<p>例如一个 100 层 Transformer：</p>
+<ul>
+<li>回答 <code>1+1</code></li>
+<li>做一道复杂数学题</li>
+</ul>
+<p>在生成下一个 token 前，网络深度都还是 100 层。它不能因为问题困难就临时说：“我再多跑 500 层想一会儿。”</p>
+<p>因此：</p>
+<div class="math-block">$$
+\text{fixed network depth} \;\Longrightarrow\; \text{fixed internal compute depth per token}.
+$$</div>
+<p>这里真正被限制的是 <strong>sequential computation depth</strong>，而不是总 FLOPs。</p>
+<h2 id="zh-2-为什么-attention-不能完全解决这个问题">2. 为什么 Attention 不能完全解决这个问题？</h2>
+<p>Attention 很强，因为它允许一个 token 在一层内读取很多其他 token 的信息，因此它特别擅长 <strong>information routing</strong>。</p>
+<p>但有些问题天然需要串行状态转移：</p>
+<div class="math-block">$$
+s_0 \rightarrow s_1 \rightarrow s_2 \rightarrow \cdots \rightarrow s_T,
+$$</div>
+<p>例如：</p>
+<div class="math-block">$$
+s_{t+1}=f(s_t).
+$$</div>
+<p>如果第 $t+1$ 步必须依赖第 $t$ 步的计算结果，那么这些步骤不能简单全部并行化。这和并行算法中的区别类似：</p>
+<div class="math-block">$$
+\text{Work} \neq \text{Depth}.
+$$</div>
+<p>增加 width 可以增加同时进行的计算量，但不能自动消除问题本身要求的串行依赖。</p>
+<h2 id="zh-3-cot-是怎么-绕过-这个限制的">3. CoT 是怎么“绕过”这个限制的？</h2>
+<p>关键点是：</p>
+<blockquote>
+<p>CoT 并没有改变 next-token prediction。</p>
+</blockquote>
+<p>它仍然是：</p>
+<div class="math-block">$$
+p(x_{t+1}\mid x_{\le t}).
+$$</div>
+<p>真正发生变化的是：<strong>模型不急着生成最终答案，而是先生成中间计算状态。</strong></p>
+<p>例如计算：</p>
+<div class="math-block">$$
+123\times 47
+$$</div>
+<p>直接回答可能相当于：</p>
+<div class="math-block">$$
+\text{Question} \xrightarrow{L\text{ layers}} 5781.
+$$</div>
+<p>模型必须很早就确定最终结果。而 CoT 可以先生成：</p>
+<div class="math-block">$$
+123\times 40=4920,
+$$</div>
+<p>然后这个结果进入 context。下一次 forward 又可以读取它，再计算：</p>
+<div class="math-block">$$
+123\times 7=861.
+$$</div>
+<p>下一轮再：</p>
+<div class="math-block">$$
+4920+861=5781.
+$$</div>
+<p>因此：</p>
+<div class="math-block">$$
+\text{Question} \rightarrow s_1 \rightarrow s_2 \rightarrow s_3 \rightarrow \text{Answer}.
+$$</div>
+<p>每生成一个新的中间 token，模型就获得一次新的 $L$-layer forward。所以 CoT 本质上利用了：</p>
+<div class="math-block">$$
+\text{autoregressive generation} = \text{recurrent computation}.
+$$</div>
+<h2 id="zh-4-cot-的真正作用-把-token-变成计算状态">4. CoT 的真正作用：把 Token 变成计算状态</h2>
+<p>普通语言生成中，token 主要承担 <strong>communication</strong>；而在 CoT 中，token 还承担 <strong>computational state</strong>。</p>
+<p>例如：</p>
+<pre><code class="language-text">123 × 40 = 4920
+123 × 7 = 861
+4920 + 861 = 5781
+</code></pre>
+<p>这些文字不只是“解释给人听”，它们还是模型下一步计算可以读取的中间状态。</p>
+<p>因此可以把 CoT 理解成：</p>
+<blockquote>
+<p><strong>CoT = next-token prediction used as iterative computation.</strong></p>
+</blockquote>
+<p>甚至可以把每次生成 token 类比成一个 computational clock cycle：</p>
+<div class="math-block">$$
+\text{context}_t \xrightarrow{L\text{ layers}} x_t,
+$$</div>
+<p>随后：</p>
+<div class="math-block">$$
+\text{context}_{t+1} = [\text{context}_t,x_t],
+$$</div>
+<p>再进入下一轮。</p>
+<h2 id="zh-5-但-直接回答-不也是-next-token-prediction-吗">5. 但“直接回答”不也是 Next-Token Prediction 吗？</h2>
+<p>是的，这是一个非常重要的细节。</p>
+<p>直接回答和 CoT 在底层完全都是 <strong>next-token prediction</strong>。区别不在模型调用方式，而在：<strong>最终答案确定之前，有多少 token 被用于保存和推进中间计算。</strong></p>
+<p>直接回答：</p>
+<div class="math-block">$$
+Q \rightarrow A
+$$</div>
+<p>CoT：</p>
+<div class="math-block">$$
+Q \rightarrow s_1 \rightarrow s_2 \rightarrow \cdots \rightarrow s_T \rightarrow A.
+$$</div>
+<p>所以不能简单说：</p>
+<div class="math-block">$$
+\text{Direct}=L,\qquad \text{CoT}=LT,
+$$</div>
+<p>因为直接回答本身也可能生成多个 token。更准确的说法是：<strong>CoT 增加了 final decision 之前可利用的 sequential computation。</strong></p>
+<h2 id="zh-6-cot-并不等价于把-transformer-变成更深的网络">6. CoT 并不等价于把 Transformer 变成更深的网络</h2>
+<p>假设模型有 $L$ 层，生成了 $T$ 个 reasoning tokens。可以粗略说它获得了更多 $O(LT)$ 级别的串行计算机会。</p>
+<p>但这并不严格等价于一个 $LT$ 层 Transformer。真正的深层网络是：</p>
+<div class="math-block">$$
+h_0\rightarrow h_1\rightarrow\cdots\rightarrow h_{LT},
+$$</div>
+<p>连续 hidden state 一直传递。而 CoT 更像：</p>
+<div class="math-block">$$
+h \rightarrow \text{token} \rightarrow h' \rightarrow \text{token} \rightarrow h'',
+$$</div>
+<p>其中存在：</p>
+<div class="math-block">$$
+\text{hidden state} \longrightarrow \text{discrete token}
+$$</div>
+<p>这个信息瓶颈。因此 CoT 更准确的描述是：</p>
+<blockquote>
+<p>给 fixed-depth Transformer 外面套了一个 autoregressive recurrent loop。</p>
+</blockquote>
+<h2 id="zh-7-hidden-reasoning-又是什么">7. Hidden Reasoning 又是什么？</h2>
+<p>最早的 CoT 通常直接展示：</p>
+<pre><code class="language-text">Let's think step by step...
+...
+Therefore, the answer is ...
+</code></pre>
+<p>所以中间计算用户都能看到。现代 reasoning system 则可能区分：</p>
+<div class="math-block">$$
+\text{reasoning} \quad\text{和}\quad \text{final answer}.
+$$</div>
+<p>概念上类似：</p>
+<pre><code class="language-text">&lt;think&gt;
+中间推理
+&lt;/think&gt;
+
+&lt;answer&gt;
+最终答案
+&lt;/answer&gt;
+</code></pre>
+<p>或者直接通过不同的系统输出通道进行区分。关键不是标签，而是：<strong>reasoning tokens 先成为计算状态，final tokens 再基于它们生成。</strong></p>
+<p>因此可以出现：</p>
+<div class="math-block">$$
+\text{internal reasoning}=5000\text{ tokens}, \qquad \text{visible answer}=100\text{ tokens}.
+$$</div>
+<h2 id="zh-8-最终理解">8. 最终理解</h2>
+<p>传统 fixed-depth Transformer 的限制是<strong>每个 token 输出之前的内部计算深度固定</strong>。CoT 并没有消除这个限制，它做的是：</p>
+<div class="math-block">$$
+\text{fixed per-token depth} \longrightarrow \text{variable cross-token computation time}.
+$$</div>
+<p>因此 <strong>Depth $\times$ Autoregressive Time</strong> 共同决定了模型能够进行多少串行计算。</p>
+<p>最值得记住的一句话是：</p>
+<blockquote>
+<p><strong>CoT 没有改变 next-token prediction；它把 next-token prediction 本身变成了迭代计算过程（CoT turns tokens into computational state）。</strong></p>
+</blockquote>
+<p>这也是为什么 test-time reasoning 的核心不是单纯“输出更多文字”，而是：<strong>在最终答案产生之前，允许模型执行更多有效的 sequential computation。</strong></p>
+
+      </div>
+
+      <nav class="article-nav" aria-label="Post navigation">
+        <a href="../" data-lang-link data-en="← All posts" data-zh="← 返回全部文章">← All posts</a>
+        <div class="article-pager"><a href="../2026-09-14-how-kv-cache-works/" data-lang-link data-en="← Newer: Where Does KV Cache Come From?" data-zh="← 较新：KV Cache 是怎么来的？">← Newer: Where Does KV Cache Come From?</a><a href="../2026-09-03-lr-scaling/" data-lang-link data-en="Older: Learning Rate Scaling Across Token Horizons →" data-zh="较早：学习率 Scaling →">Older: Learning Rate Scaling Across Token Horizons →</a></div>
+      </nav>
+    </article>
+  </main>
+
+  <footer class="footer">
+    <span data-en="Da Chang · Shenzhen Institute of Advanced Technology, Chinese Academy of Sciences" data-zh="昌达 · 中国科学院深圳先进技术研究院">Da Chang · Shenzhen Institute of Advanced Technology, Chinese Academy of Sciences</span>
+    <a href="../../" data-lang-link data-en="← Academic Homepage" data-zh="← 返回个人主页">← Academic Homepage</a>
+  </footer>
+
+<script src="../assets/blog.js"></script>
+</body>
+</html>
